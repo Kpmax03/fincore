@@ -4,11 +4,13 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
+@Builder
 public class UserRegistrationRequest {
 
     @NotBlank(message = "First name is required")
@@ -31,6 +33,6 @@ public class UserRegistrationRequest {
     private String phoneNumber;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 12, max = 72, message = "Password must contain between 12 and 72 characters")
+    @Size(min = 2, max = 72, message = "Password must contain between 2 and 72 characters")
     private String password;
 }
