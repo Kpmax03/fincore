@@ -13,12 +13,10 @@ import com.user_service.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Locale;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -30,7 +28,7 @@ public class UserServiceImpl implements UserService {
     private PasswordEncoder passwordEncoder;
 
     @Transactional
-    public ResponseEntity<UserResponse> registerUser(UserRegistrationRequest request){
+    public UserResponse registerUser(UserRegistrationRequest request){
 
         String normalizedEmail = request.getEmail()
                 .trim()
@@ -57,7 +55,7 @@ public class UserServiceImpl implements UserService {
 
         credentialRepository.save(credential);
 
-        return ResponseEntity.ok(UserResponse.builder()
+        return UserResponse.builder()
                 .id(savedUser.getId())
                 .firstName(savedUser.getFirstName())
                 .lastName(savedUser.getLastName())
@@ -65,12 +63,12 @@ public class UserServiceImpl implements UserService {
                 .phoneNumber(savedUser.getPhoneNumber())
                 .status(savedUser.getStatus())
                 .createdAt(savedUser.getCreatedAt())
-                .build());
+                .build();
     }
 
-    public ResponseEntity<UserResponse> getUser(UUID id){
+    public UserResponse getUser(UUID id){
         User user = userRepository.findById(id).orElseThrow(()-> new UserNotFoundException("user not found"));
-        return ResponseEntity.ok(UserResponse.builder()
+        return UserResponse.builder()
                 .id(user.getId())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
@@ -78,7 +76,7 @@ public class UserServiceImpl implements UserService {
                 .phoneNumber(user.getPhoneNumber())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
-                .build());
+                .build();
     }
 
 }

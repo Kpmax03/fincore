@@ -4,6 +4,8 @@ import com.user_service.dto.requestdto.UserRegistrationRequest;
 import com.user_service.dto.responsedto.UserResponse;
 import com.user_service.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,14 +13,16 @@ import java.util.UUID;
 
 @RequestMapping("/api/v1/users")
 public class UserController {
+
     private UserService userService;
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> registerUser(@RequestBody @Valid UserRegistrationRequest request){
-        return userService.registerUser(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.registerUser(request));
     }
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUser(@PathVariable UUID id){
-        return userService.getUser(id);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(userService.getUser(id));
     }
+
 }
