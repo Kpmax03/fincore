@@ -17,6 +17,11 @@ public class GlobalExceptions {
         return buildErrorResponse(exception,servletRequest,HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthenticationException(AuthenticationException exception, HttpServletRequest servletRequest){
+        return buildErrorResponse(exception,servletRequest,HttpStatus.CONFLICT);
+    }
+
     private ResponseEntity<ErrorResponse> buildErrorResponse(Exception exception,HttpServletRequest servletRequest,HttpStatus httpStatus){
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .message(exception.getMessage())
@@ -57,4 +62,5 @@ public class GlobalExceptions {
 //                request.getRequestURI()
 //        );
 //    }
+    
 }

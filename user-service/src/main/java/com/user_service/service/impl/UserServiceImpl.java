@@ -42,7 +42,8 @@ public class UserServiceImpl implements UserService {
         user.setLastName(request.getLastName().trim());
         user.setEmail(normalizedEmail);
         user.setPhoneNumber(request.getPhoneNumber());
-        user.setStatus(UserStatus.PENDING_VERIFICATION);
+//        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        user.setStatus(UserStatus.ACTIVE);
 
         User savedUser = userRepository.save(user);
 
