@@ -1,7 +1,10 @@
 package com.user_service.controller;
 
+import com.user_service.dto.requestdto.ChangePasswordRequest;
+import com.user_service.dto.requestdto.UpdateProfileRequest;
 import com.user_service.dto.requestdto.UserRegistrationRequest;
 import com.user_service.dto.responsedto.UserResponse;
+import com.user_service.dto.responsedto.UserStatusResponse;
 import com.user_service.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,4 +39,38 @@ public class UserController {
 
         return ResponseEntity.ok(response);
     }
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> updateProfile(
+            @AuthenticationPrincipal String email,
+            @Valid @RequestBody UpdateProfileRequest request) {
+
+        return ResponseEntity.ok(
+                userService.updateProfile(email, request)
+        );
+    }
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal String email,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        userService.changePassword(email, request);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/me/status")
+    public ResponseEntity<UserStatusResponse> getAccountStatus(
+            @AuthenticationPrincipal String email
+    ) {
+        return ResponseEntity.ok(userService.getAccountStatus(email));
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> closeAccount(
+            @AuthenticationPrincipal String email
+    ) {
+        userService.closeAccount(email);
+        return ResponseEntity.noContent().build();
+    }
+
 }
