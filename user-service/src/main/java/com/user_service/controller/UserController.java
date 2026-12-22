@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -27,5 +28,12 @@ public class UserController {
     public ResponseEntity<UserResponse> getUser(@PathVariable UUID id){
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(userService.getUser(id));
     }
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getCurrentUser(
+            @AuthenticationPrincipal String email) {
 
+        UserResponse response = userService.getCurrentUser(email);
+
+        return ResponseEntity.ok(response);
+    }
 }

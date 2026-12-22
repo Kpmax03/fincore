@@ -12,6 +12,7 @@ import com.user_service.repository.UserRepository;
 import com.user_service.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,9 +23,11 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
-
+    @Autowired
     private UserRepository userRepository;
+    @Autowired
     private UserCredentialRepository credentialRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Transactional
@@ -64,6 +67,27 @@ public class UserServiceImpl implements UserService {
                 .phoneNumber(savedUser.getPhoneNumber())
                 .status(savedUser.getStatus())
                 .createdAt(savedUser.getCreatedAt())
+                .build();
+    }
+
+    @Transactional
+    public UserResponse getCurrentUser(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found"
+                        )
+                );
+
+        return UserResponse.builder()
+                .id(user.getId())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .email(user.getEmail())
+                .phoneNumber(user.getPhoneNumber())
+                .status(user.getStatus())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 

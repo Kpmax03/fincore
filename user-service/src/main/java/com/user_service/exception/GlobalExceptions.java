@@ -22,6 +22,11 @@ public class GlobalExceptions {
         return buildErrorResponse(exception,servletRequest,HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleUserNotFoundException(UserNotFoundException exception,HttpServletRequest servletRequest){
+        return buildErrorResponse(exception,servletRequest,HttpStatus.NOT_FOUND);
+    }
+
     private ResponseEntity<ErrorResponse> buildErrorResponse(Exception exception,HttpServletRequest servletRequest,HttpStatus httpStatus){
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .message(exception.getMessage())
