@@ -66,7 +66,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             );
         }
 
-        String accessToken = jwtService.generateToken(user.getEmail());
+        String accessToken = jwtService.generateToken(user.getId());
 
         return LoginResponse.builder()
                 .accessToken(accessToken)

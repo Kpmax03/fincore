@@ -17,6 +17,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -73,13 +74,13 @@ public class JwtService {
                 .generatePublic(keySpec);
     }
 
-    public String generateToken(String email) {
+    public String generateToken(UUID userId) {
 
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expiration);
 
         return Jwts.builder()
-                .subject(email)
+                .subject(userId.toString())
                 .issuer(issuer)
                 .issuedAt(now)
                 .expiration(expiry)

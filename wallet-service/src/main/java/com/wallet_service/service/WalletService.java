@@ -1,0 +1,15 @@
+
+package com.wallet_service.service;
+
+import com.wallet_service.dto.requestdto.CreateWalletRequest;
+import com.wallet_service.dto.responsedto.WalletResponse;
+
+import java.util.UUID;
+
+public interface WalletService {
+
+    WalletResponse createWallet(
+            UUID userId,
+            CreateWalletRequest request
+    );
+}
