@@ -17,4 +17,10 @@ public interface WalletService {
     List<WalletResponse> getAllWallets(UUID userId);
 
     WalletResponse getWallet(UUID userId, UUID walletId);
+
+    WalletResponse freezeWallet(UUID userId, UUID walletId);
+
+    WalletResponse unfreezeWallet(UUID userId, UUID walletId);
+
+    WalletResponse closeWallet(UUID userId, UUID walletId);
 }

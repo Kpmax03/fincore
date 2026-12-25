@@ -52,4 +52,33 @@ public class WalletController {
                 walletService.getWallet(userId, walletId)
         );
     }
+    @PatchMapping("/{walletId}/freeze")
+    public ResponseEntity<WalletResponse> freezeWallet(
+            @AuthenticationPrincipal UUID userId,
+            @PathVariable UUID walletId
+    ) {
+        return ResponseEntity.ok(
+                walletService.freezeWallet(userId, walletId)
+        );
+    }
+
+    @PatchMapping("/{walletId}/unfreeze")
+    public ResponseEntity<WalletResponse> unfreezeWallet(
+            @AuthenticationPrincipal UUID userId,
+            @PathVariable UUID walletId
+    ) {
+        return ResponseEntity.ok(
+                walletService.unfreezeWallet(userId, walletId)
+        );
+    }
+
+    @DeleteMapping("/{walletId}")
+    public ResponseEntity<WalletResponse> closeWallet(
+            @AuthenticationPrincipal UUID userId,
+            @PathVariable UUID walletId
+    ) {
+        return ResponseEntity.ok(
+                walletService.closeWallet(userId, walletId)
+        );
+    }
 }

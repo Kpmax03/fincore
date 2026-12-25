@@ -4,12 +4,14 @@ package com.wallet_service.service.impl;
 import com.wallet_service.dto.requestdto.CreateWalletRequest;
 import com.wallet_service.dto.responsedto.WalletResponse;
 import com.wallet_service.entity.Wallet;
+import com.wallet_service.enums.WalletStatus;
 import com.wallet_service.repository.WalletRepository;
 import com.wallet_service.service.WalletService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
@@ -97,6 +99,80 @@ public class WalletServiceImpl implements WalletService {
                                 "Wallet not found"
                         )
                 );
+
+        return new WalletResponse(
+                wallet.getId(),
+                wallet.getUserId(),
+                wallet.getCurrency(),
+                wallet.getBalance(),
+                wallet.getStatus(),
+                wallet.getCreatedAt()
+        );
+    }
+    @Override
+    @Transactional
+    public WalletResponse freezeWallet(UUID userId, UUID walletId) {
+
+        Wallet wallet = getOwnedWallet(userId, walletId);
+
+        if (wallet.getStatus() != WalletStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Only active wallets can be frozen"
+            );
+        }
+
+        wallet.setStatus(WalletStatus.FROZEN);
+
+        return toWalletResponse(walletRepository.save(wallet));
+    }
+
+    @Override
+    @Transactional
+    public WalletResponse unfreezeWallet(UUID userId, UUID walletId) {
+
+        Wallet wallet = getOwnedWallet(userId, walletId);
+
+        if (wallet.getStatus() != WalletStatus.FROZEN) {
+            throw new IllegalStateException(
+                    "Only frozen wallets can be unfrozen"
+            );
+        }
+
+        wallet.setStatus(WalletStatus.ACTIVE);
+
+        return toWalletResponse(walletRepository.save(wallet));
+    }
+
+    @Override
+    @Transactional
+    public WalletResponse closeWallet(UUID userId, UUID walletId) {
+
+        Wallet wallet = getOwnedWallet(userId, walletId);
+
+        if (wallet.getStatus() == WalletStatus.CLOSED) {
+            throw new IllegalStateException("Wallet is already closed");
+        }
+
+        if (wallet.getBalance().compareTo(BigDecimal.ZERO) != 0) {
+            throw new IllegalStateException(
+                    "Wallet must have zero balance before closing"
+            );
+        }
+
+        wallet.setStatus(WalletStatus.CLOSED);
+
+        return toWalletResponse(walletRepository.save(wallet));
+    }
+
+    private Wallet getOwnedWallet(UUID userId, UUID walletId) {
+
+        return walletRepository.findByIdAndUserId(walletId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Wallet not found")
+                );
+    }
+
+    private WalletResponse toWalletResponse(Wallet wallet) {
 
         return new WalletResponse(
                 wallet.getId(),
