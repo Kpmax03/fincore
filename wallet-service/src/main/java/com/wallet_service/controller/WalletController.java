@@ -8,9 +8,11 @@ import com.wallet_service.service.WalletService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -31,5 +33,23 @@ public class WalletController {
     ) {
 
         return walletService.createWallet(userId, request);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<WalletResponse>> getAllWallets(
+            @AuthenticationPrincipal UUID userId
+    ) {
+        return ResponseEntity.ok(
+                walletService.getAllWallets(userId)
+        );
+    }
+    @GetMapping("/{walletId}")
+    public ResponseEntity<WalletResponse> getWallet(
+            @AuthenticationPrincipal UUID userId,
+            @PathVariable UUID walletId
+    ) {
+        return ResponseEntity.ok(
+                walletService.getWallet(userId, walletId)
+        );
     }
 }

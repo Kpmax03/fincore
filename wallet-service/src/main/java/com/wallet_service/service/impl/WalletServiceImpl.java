@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Currency;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -65,6 +66,45 @@ public class WalletServiceImpl implements WalletService {
                 savedWallet.getBalance(),
                 savedWallet.getStatus(),
                 savedWallet.getCreatedAt()
+        );
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public List<WalletResponse> getAllWallets(UUID userId) {
+
+        List<Wallet> wallets = walletRepository.findAllByUserId(userId);
+
+        return wallets.stream()
+                .map(wallet -> new WalletResponse(
+                        wallet.getId(),
+                        wallet.getUserId(),
+                        wallet.getCurrency(),
+                        wallet.getBalance(),
+                        wallet.getStatus(),
+                        wallet.getCreatedAt()
+                ))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public WalletResponse getWallet(UUID userId, UUID walletId) {
+
+        Wallet wallet = walletRepository
+                .findByIdAndUserId(walletId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Wallet not found"
+                        )
+                );
+
+        return new WalletResponse(
+                wallet.getId(),
+                wallet.getUserId(),
+                wallet.getCurrency(),
+                wallet.getBalance(),
+                wallet.getStatus(),
+                wallet.getCreatedAt()
         );
     }
 }

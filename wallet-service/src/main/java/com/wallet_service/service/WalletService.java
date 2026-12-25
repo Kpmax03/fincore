@@ -4,6 +4,7 @@ package com.wallet_service.service;
 import com.wallet_service.dto.requestdto.CreateWalletRequest;
 import com.wallet_service.dto.responsedto.WalletResponse;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface WalletService {
@@ -12,4 +13,8 @@ public interface WalletService {
             UUID userId,
             CreateWalletRequest request
     );
+
+    List<WalletResponse> getAllWallets(UUID userId);
+
+    WalletResponse getWallet(UUID userId, UUID walletId);
 }

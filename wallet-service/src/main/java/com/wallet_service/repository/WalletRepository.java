@@ -1,6 +1,7 @@
 
 package com.wallet_service.repository;
 
+import com.wallet_service.dto.responsedto.WalletResponse;
 import com.wallet_service.entity.Wallet;
 import com.wallet_service.enums.WalletStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
