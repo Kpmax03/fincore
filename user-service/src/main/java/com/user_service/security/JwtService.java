@@ -88,17 +88,37 @@ public class JwtService {
                 .compact();
     }
 
-    public String extractEmail(String token) {
-        return extractAllClaims(token).getSubject();
+    public UUID extractUserId(String token) {
+
+        String subject = extractAllClaims(token).getSubject();
+
+        if (subject == null || subject.isBlank()) {
+            throw new IllegalArgumentException(
+                    "JWT subject is missing"
+            );
+        }
+
+        try {
+            return UUID.fromString(subject);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "JWT subject is not a valid UUID",
+                    ex
+            );
+        }
     }
 
     public boolean isTokenValid(String token) {
         try {
             Claims claims = extractAllClaims(token);
 
-            return issuer.equals(claims.getIssuer())
-                    && claims.getSubject() != null
-                    && !claims.getSubject().isBlank();
+            if (!issuer.equals(claims.getIssuer())) {
+                return false;
+            }
+
+            UUID.fromString(claims.getSubject());
+
+            return true;
 
         } catch (RuntimeException ex) {
             return false;

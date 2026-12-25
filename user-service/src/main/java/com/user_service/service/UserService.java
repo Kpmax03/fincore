@@ -11,10 +11,10 @@ import java.util.UUID;
 public interface UserService{
 
     public UserResponse registerUser(UserRegistrationRequest request);
-    public UserResponse getCurrentUser(String email);
-    public UserResponse updateProfile(String email,UpdateProfileRequest request);
-    public void changePassword(String email,ChangePasswordRequest request);
-    public UserStatusResponse getAccountStatus(String email);
-    public void closeAccount(String email);
+    public UserResponse getCurrentUser(UUID userId);
+    public UserResponse updateProfile(UUID userId,UpdateProfileRequest request);
+    public void changePassword(UUID userId,ChangePasswordRequest request);
+    public UserStatusResponse getAccountStatus(UUID userId);
+    public void closeAccount(UUID userId);
     public UserResponse getUser(UUID id);
 }

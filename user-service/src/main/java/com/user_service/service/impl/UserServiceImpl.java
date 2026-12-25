@@ -75,9 +75,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Transactional
-    public UserResponse getCurrentUser(String email) {
+    public UserResponse getCurrentUser(UUID userId) {
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new UserNotFoundException(
                                 "User not found"
@@ -97,10 +97,10 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     public UserResponse updateProfile(
-            String email,
+            UUID userId,
             UpdateProfileRequest request) {
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 
@@ -124,10 +124,10 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     public void changePassword(
-            String email,
+            UUID userId,
             ChangePasswordRequest request
     ) {
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 
@@ -151,8 +151,8 @@ public class UserServiceImpl implements UserService {
 
 
     @Transactional
-    public UserStatusResponse getAccountStatus(String email) {
-        User user = userRepository.findByEmail(email)
+    public UserStatusResponse getAccountStatus(UUID userId) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 
@@ -160,8 +160,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Transactional
-    public void closeAccount(String email) {
-        User user = userRepository.findByEmail(email)
+    public void closeAccount(UUID userId) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 

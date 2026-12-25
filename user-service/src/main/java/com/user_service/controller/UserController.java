@@ -33,43 +33,43 @@ public class UserController {
     }
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(
-            @AuthenticationPrincipal String email) {
+            @AuthenticationPrincipal UUID userID) {
 
-        UserResponse response = userService.getCurrentUser(email);
+        UserResponse response = userService.getCurrentUser(userID);
 
         return ResponseEntity.ok(response);
     }
     @PutMapping("/me")
     public ResponseEntity<UserResponse> updateProfile(
-            @AuthenticationPrincipal String email,
+            @AuthenticationPrincipal UUID userID,
             @Valid @RequestBody UpdateProfileRequest request) {
 
         return ResponseEntity.ok(
-                userService.updateProfile(email, request)
+                userService.updateProfile(userID, request)
         );
     }
     @PutMapping("/me/password")
     public ResponseEntity<Void> changePassword(
-            @AuthenticationPrincipal String email,
+            @AuthenticationPrincipal UUID userID,
             @Valid @RequestBody ChangePasswordRequest request
     ) {
-        userService.changePassword(email, request);
+        userService.changePassword(userID, request);
 
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me/status")
     public ResponseEntity<UserStatusResponse> getAccountStatus(
-            @AuthenticationPrincipal String email
+            @AuthenticationPrincipal UUID userID
     ) {
-        return ResponseEntity.ok(userService.getAccountStatus(email));
+        return ResponseEntity.ok(userService.getAccountStatus(userID));
     }
 
     @DeleteMapping("/me")
     public ResponseEntity<Void> closeAccount(
-            @AuthenticationPrincipal String email
+            @AuthenticationPrincipal UUID userID
     ) {
-        userService.closeAccount(email);
+        userService.closeAccount(userID);
         return ResponseEntity.noContent().build();
     }
 

@@ -13,6 +13,7 @@ import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
+import java.util.UUID;
 
 @Component
 public class JwtValidator {
@@ -48,18 +49,33 @@ public class JwtValidator {
 
     public boolean isTokenValid(String token) {
         try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(publicKey)
-                    .requireIssuer(issuer)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
+            Claims claims = extractAllClaims(token);
 
-            return claims.getSubject() != null
-                    && !claims.getSubject().isBlank();
+            if (!issuer.equals(claims.getIssuer())) {
+                return false;
+            }
+
+            String subject = claims.getSubject();
+
+            if (subject == null || subject.isBlank()) {
+                return false;
+            }
+
+            UUID.fromString(subject);
+
+            return true;
 
         } catch (RuntimeException ex) {
             return false;
         }
+    }
+    private Claims extractAllClaims(String token) {
+
+        return Jwts.parser()
+                .verifyWith(publicKey)
+                .requireIssuer(issuer)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }
