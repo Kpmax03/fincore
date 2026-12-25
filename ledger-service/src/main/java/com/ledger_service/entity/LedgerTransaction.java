@@ -37,7 +37,7 @@ public class LedgerTransaction {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private LedgerTransactionStatus status =
-            LedgerTransactionStatus.POSTED;
+            LedgerTransactionStatus.PENDING;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
