@@ -8,5 +8,5 @@ public interface LedgerTransactionService {
     LedgerTransactionResponse postTransaction(
             PostLedgerTransactionRequest request
     );
-
+    LedgerTransactionResponse getTransactionByReference(String reference);
 }

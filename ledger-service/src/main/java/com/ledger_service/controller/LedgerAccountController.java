@@ -1,0 +1,41 @@
+package com.ledger_service.controller;
+
+import com.ledger_service.dto.requestdto.CreateLedgerAccountRequest;
+import com.ledger_service.dto.responsedto.LedgerAccountResponse;
+import com.ledger_service.service.LedgerAccountService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/ledger/accounts")
+@RequiredArgsConstructor
+public class LedgerAccountController {
+
+    private final LedgerAccountService ledgerAccountService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public LedgerAccountResponse createAccount(
+            @AuthenticationPrincipal UUID userId,
+            @Valid @RequestBody CreateLedgerAccountRequest request
+    ) {
+        return ledgerAccountService.createAccount(
+                request.walletId(),
+                userId,
+                request.currency()
+        );
+    }
+
+    @GetMapping
+    public List<LedgerAccountResponse> getAccounts(
+            @AuthenticationPrincipal UUID userId
+    ) {
+        return ledgerAccountService.getAccountsByUserId(userId);
+    }
+}

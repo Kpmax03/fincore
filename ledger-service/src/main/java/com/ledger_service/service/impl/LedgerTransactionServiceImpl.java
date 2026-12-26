@@ -176,4 +176,39 @@ public class LedgerTransactionServiceImpl
                 entryResponses
         );
     }
+    @Override
+    @Transactional(readOnly = true)
+    public LedgerTransactionResponse getTransactionByReference(
+            String reference
+    ) {
+
+        LedgerTransaction transaction =
+                ledgerTransactionRepository.findByReference(reference)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Ledger transaction not found"
+                        ));
+
+        List<LedgerEntryResponse> entries =
+                ledgerEntryRepository
+                        .findAllByTransactionId(transaction.getId())
+                        .stream()
+                        .map(entry -> new LedgerEntryResponse(
+                                entry.getId(),
+                                entry.getAccountId(),
+                                entry.getEntryType(),
+                                entry.getAmount(),
+                                entry.getCurrency(),
+                                entry.getCreatedAt()
+                        ))
+                        .toList();
+
+        return new LedgerTransactionResponse(
+                transaction.getId(),
+                transaction.getReference(),
+                transaction.getDescription(),
+                transaction.getStatus(),
+                transaction.getCreatedAt(),
+                entries
+        );
+    }
 }
