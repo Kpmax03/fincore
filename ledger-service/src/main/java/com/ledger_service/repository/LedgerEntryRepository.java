@@ -1,8 +1,13 @@
 package com.ledger_service.repository;
 
 import com.ledger_service.entity.LedgerEntry;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,4 +17,29 @@ public interface LedgerEntryRepository
     List<LedgerEntry> findAllByTransactionId(UUID transactionId);
 
     List<LedgerEntry> findAllByAccountId(UUID accountId);
+
+    @Query(value = """
+        SELECT COALESCE(
+            SUM(
+                CASE
+                    WHEN le.entry_type = 'CREDIT' THEN le.amount
+                    WHEN le.entry_type = 'DEBIT' THEN -le.amount
+                    ELSE 0
+                END
+            ),
+            0
+        )
+        FROM ledger_entries le
+        JOIN ledger_transactions lt
+            ON lt.id = le.transaction_id
+        WHERE le.account_id = :accountId
+          AND lt.status = 'POSTED'
+        """, nativeQuery = true)
+    BigDecimal calculateAccountBalance(
+            @Param("accountId") UUID accountId
+    );
+    Page<LedgerEntry> findAllByAccountIdOrderByCreatedAtDesc(
+            UUID accountId,
+            Pageable pageable
+    );
 }

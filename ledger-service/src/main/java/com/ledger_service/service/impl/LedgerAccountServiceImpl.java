@@ -1,13 +1,19 @@
 package com.ledger_service.service.impl;
 
+import com.ledger_service.dto.responsedto.LedgerAccountBalanceResponse;
 import com.ledger_service.dto.responsedto.LedgerAccountResponse;
+import com.ledger_service.dto.responsedto.LedgerEntryResponse;
 import com.ledger_service.entity.LedgerAccount;
 import com.ledger_service.repository.LedgerAccountRepository;
+import com.ledger_service.repository.LedgerEntryRepository;
 import com.ledger_service.service.LedgerAccountService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +23,8 @@ import java.util.UUID;
 public class LedgerAccountServiceImpl implements LedgerAccountService {
 
     private final LedgerAccountRepository ledgerAccountRepository;
+
+    private final LedgerEntryRepository ledgerEntryRepository;
 
     @Override
     @Transactional
@@ -85,5 +93,56 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
                 account.getCurrency(),
                 account.getCreatedAt()
         );
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public LedgerAccountBalanceResponse getAccountBalance(
+            UUID walletId,
+            UUID userId
+    ) {
+
+        LedgerAccount account = ledgerAccountRepository
+                .findByWalletIdAndUserId(walletId, userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Ledger account not found"
+                ));
+
+        BigDecimal balance = ledgerEntryRepository
+                .calculateAccountBalance(account.getId());
+
+        return new LedgerAccountBalanceResponse(
+                account.getId(),
+                account.getWalletId(),
+                account.getCurrency(),
+                balance
+        );
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public Page<LedgerEntryResponse> getAccountTransactionHistory(
+            UUID walletId,
+            UUID userId,
+            Pageable pageable
+    ) {
+
+        LedgerAccount account = ledgerAccountRepository
+                .findByWalletIdAndUserId(walletId, userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Ledger account not found"
+                ));
+
+        return ledgerEntryRepository
+                .findAllByAccountIdOrderByCreatedAtDesc(
+                        account.getId(),
+                        pageable
+                )
+                .map(entry -> new LedgerEntryResponse(
+                        entry.getId(),
+                        entry.getAccountId(),
+                        entry.getEntryType(),
+                        entry.getAmount(),
+                        entry.getCurrency(),
+                        entry.getCreatedAt()
+                ));
     }
 }

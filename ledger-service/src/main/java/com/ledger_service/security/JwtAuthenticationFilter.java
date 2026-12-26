@@ -26,6 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.jwtValidator = jwtValidator;
     }
 
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -41,32 +42,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(7).trim();
+        UUID userId;
 
         try {
-            UUID userId = jwtValidator.extractUserId(token);
-
-            var authentication =
-                    UsernamePasswordAuthenticationToken.authenticated(
-                            userId,
-                            null,
-                            List.of()
-                    );
-
-            authentication.setDetails(
-                    new WebAuthenticationDetailsSource()
-                            .buildDetails(request)
-            );
-
-            SecurityContextHolder.getContext()
-                    .setAuthentication(authentication);
-
-            filterChain.doFilter(request, response);
-
+            userId = jwtValidator.extractUserId(token);
         } catch (JwtException | IllegalArgumentException ex) {
-
             SecurityContextHolder.clearContext();
-
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
         }
+
+        var authentication =
+                UsernamePasswordAuthenticationToken.authenticated(
+                        userId,
+                        null,
+                        List.of()
+                );
+
+        authentication.setDetails(
+                new WebAuthenticationDetailsSource()
+                        .buildDetails(request)
+        );
+
+        SecurityContextHolder.getContext()
+                .setAuthentication(authentication);
+
+        filterChain.doFilter(request, response);
     }
+
 }
