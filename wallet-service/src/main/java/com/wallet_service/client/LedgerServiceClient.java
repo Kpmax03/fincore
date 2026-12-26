@@ -8,8 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 @FeignClient(
-        name = "ledger-service",
-        configuration = FeignClientConfig.class
+        name = "ledger-service"
 )
 public interface LedgerServiceClient {
 
