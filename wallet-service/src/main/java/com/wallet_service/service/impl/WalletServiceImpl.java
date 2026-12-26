@@ -38,7 +38,8 @@ public class WalletServiceImpl implements WalletService {
     @Transactional
     public WalletResponse createWallet(
             UUID userId,
-            CreateWalletRequest request
+            CreateWalletRequest request,
+            String authorization
     ) {
 
         String currencyCode = request.currency()
@@ -73,7 +74,8 @@ public class WalletServiceImpl implements WalletService {
                 new CreateLedgerAccountRequest(
                         savedWallet.getId(),
                         savedWallet.getCurrency()
-                )
+                ),
+                authorization
         );
 
         return new WalletResponse(

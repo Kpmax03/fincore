@@ -5,6 +5,7 @@ import com.wallet_service.dto.requestdto.CreateLedgerAccountRequest;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 @FeignClient(
         name = "ledger-service",
@@ -14,6 +15,7 @@ public interface LedgerServiceClient {
 
     @PostMapping("/api/v1/ledger/accounts")
     void createLedgerAccount(
-            @RequestBody CreateLedgerAccountRequest request
+            @RequestBody CreateLedgerAccountRequest request,
+            @RequestHeader("Authorization") String authorization
     );
 }

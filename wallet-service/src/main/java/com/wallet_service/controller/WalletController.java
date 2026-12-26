@@ -29,10 +29,14 @@ public class WalletController {
     @ResponseStatus(HttpStatus.CREATED)
     public WalletResponse createWallet(
             @AuthenticationPrincipal UUID userId,
+            @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody CreateWalletRequest request
     ) {
-
-        return walletService.createWallet(userId, request);
+        return walletService.createWallet(
+                userId,
+                request,
+                authorization
+        );
     }
 
     @GetMapping

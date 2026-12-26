@@ -11,9 +11,9 @@ public interface WalletService {
 
     WalletResponse createWallet(
             UUID userId,
-            CreateWalletRequest request
+            CreateWalletRequest request,
+            String authorization
     );
-
     List<WalletResponse> getAllWallets(UUID userId);
 
     WalletResponse getWallet(UUID userId, UUID walletId);
