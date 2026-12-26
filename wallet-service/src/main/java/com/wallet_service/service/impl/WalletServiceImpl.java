@@ -1,6 +1,8 @@
 
 package com.wallet_service.service.impl;
 
+import com.wallet_service.client.LedgerServiceClient;
+import com.wallet_service.dto.requestdto.CreateLedgerAccountRequest;
 import com.wallet_service.dto.requestdto.CreateWalletRequest;
 import com.wallet_service.dto.responsedto.WalletResponse;
 import com.wallet_service.entity.Wallet;
@@ -22,8 +24,14 @@ public class WalletServiceImpl implements WalletService {
 
     private final WalletRepository walletRepository;
 
-    public WalletServiceImpl(WalletRepository walletRepository) {
+    private final LedgerServiceClient ledgerServiceClient;
+
+    public WalletServiceImpl(
+            WalletRepository walletRepository,
+            LedgerServiceClient ledgerServiceClient
+    ) {
         this.walletRepository = walletRepository;
+        this.ledgerServiceClient = ledgerServiceClient;
     }
 
     @Override
@@ -60,6 +68,13 @@ public class WalletServiceImpl implements WalletService {
         wallet.setCurrency(currencyCode);
 
         Wallet savedWallet = walletRepository.save(wallet);
+
+        ledgerServiceClient.createLedgerAccount(
+                new CreateLedgerAccountRequest(
+                        savedWallet.getId(),
+                        savedWallet.getCurrency()
+                )
+        );
 
         return new WalletResponse(
                 savedWallet.getId(),
