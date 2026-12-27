@@ -3,10 +3,15 @@ package com.ledger_service.service;
 import com.ledger_service.dto.requestdto.PostLedgerTransactionRequest;
 import com.ledger_service.dto.responsedto.LedgerTransactionResponse;
 
+import java.util.UUID;
+
 public interface LedgerTransactionService {
 
     LedgerTransactionResponse postTransaction(
             PostLedgerTransactionRequest request
     );
-    LedgerTransactionResponse getTransactionByReference(String reference);
+    LedgerTransactionResponse getTransactionByReference(
+            String reference,
+            UUID userId
+    );
 }

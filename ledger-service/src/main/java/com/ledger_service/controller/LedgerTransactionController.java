@@ -6,7 +6,10 @@ import com.ledger_service.service.LedgerTransactionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/ledger/transactions")
@@ -25,10 +28,9 @@ public class LedgerTransactionController {
 
     @GetMapping("/{reference}")
     public LedgerTransactionResponse getTransaction(
-            @PathVariable String reference
+            @PathVariable String reference,
+            @AuthenticationPrincipal UUID userId
     ) {
-        return ledgerTransactionService.getTransactionByReference(
-                reference
-        );
+        return ledgerTransactionService.getTransactionByReference(reference, userId);
     }
 }

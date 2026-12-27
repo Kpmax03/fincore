@@ -9,6 +9,7 @@ import com.ledger_service.entity.LedgerEntry;
 import com.ledger_service.entity.LedgerTransaction;
 import com.ledger_service.enums.EntryType;
 import com.ledger_service.enums.LedgerTransactionStatus;
+import com.ledger_service.exception.ResourceNotFoundException;
 import com.ledger_service.repository.LedgerAccountRepository;
 import com.ledger_service.repository.LedgerEntryRepository;
 import com.ledger_service.repository.LedgerTransactionRepository;
@@ -179,14 +180,16 @@ public class LedgerTransactionServiceImpl
     @Override
     @Transactional(readOnly = true)
     public LedgerTransactionResponse getTransactionByReference(
-            String reference
+            String reference,
+            UUID userId
     ) {
-
         LedgerTransaction transaction =
-                ledgerTransactionRepository.findByReference(reference)
-                        .orElseThrow(() -> new IllegalArgumentException(
-                                "Ledger transaction not found"
-                        ));
+                ledgerTransactionRepository.findByReferenceAndUserId(reference, userId)
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Transaction not found: " + reference
+                                )
+                        );
 
         List<LedgerEntryResponse> entries =
                 ledgerEntryRepository
