@@ -4,6 +4,7 @@ import com.ledger_service.dto.responsedto.LedgerAccountBalanceResponse;
 import com.ledger_service.dto.responsedto.LedgerAccountResponse;
 import com.ledger_service.dto.responsedto.LedgerEntryResponse;
 import com.ledger_service.entity.LedgerAccount;
+import com.ledger_service.exception.ResourceNotFoundException;
 import com.ledger_service.repository.LedgerAccountRepository;
 import com.ledger_service.repository.LedgerEntryRepository;
 import com.ledger_service.service.LedgerAccountService;
@@ -77,9 +78,7 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
 
         LedgerAccount account = ledgerAccountRepository
                 .findByWalletId(walletId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Ledger account not found"
-                ));
+                .orElseThrow(() -> new ResourceNotFoundException("Ledger account not found"));
 
         return toResponse(account);
     }
@@ -103,9 +102,7 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
 
         LedgerAccount account = ledgerAccountRepository
                 .findByWalletIdAndUserId(walletId, userId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Ledger account not found"
-                ));
+                .orElseThrow(() -> new ResourceNotFoundException("Ledger account not found"));
 
         BigDecimal balance = ledgerEntryRepository
                 .calculateAccountBalance(account.getId());
@@ -127,9 +124,7 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
 
         LedgerAccount account = ledgerAccountRepository
                 .findByWalletIdAndUserId(walletId, userId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Ledger account not found"
-                ));
+                .orElseThrow(() -> new ResourceNotFoundException("Ledger account not found"));
 
         return ledgerEntryRepository
                 .findAllByAccountIdOrderByCreatedAtDesc(

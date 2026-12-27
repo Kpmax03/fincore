@@ -42,13 +42,13 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 .getFirst(HttpHeaders.AUTHORIZATION);
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return unauthorized(exchange.getResponse());
+            return unauthorized(exchange.getResponse(), "Bearer token is required");
         }
 
         String token = authHeader.substring(7).trim();
 
         if (token.isEmpty() || !jwtValidator.isTokenValid(token)) {
-            return unauthorized(exchange.getResponse());
+            return unauthorized(exchange.getResponse(), "Bearer token is invalid or expired");
         }
 
         return chain.filter(exchange);
@@ -59,9 +59,24 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 || path.equals("/api/v1/auth/login");
     }
 
-    private Mono<Void> unauthorized(ServerHttpResponse response) {
+    private Mono<Void> unauthorized(
+            ServerHttpResponse response,
+            String message
+    ) {
         response.setStatusCode(HttpStatus.UNAUTHORIZED);
-        return response.setComplete();
+        response.getHeaders().setContentType(
+                org.springframework.http.MediaType.APPLICATION_JSON
+        );
+
+        byte[] body = (
+                "{\"status\":401,\"error\":\"Unauthorized\",\"message\":\""
+                        + message
+                        + "\"}"
+        ).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+        return response.writeWith(
+                Mono.just(response.bufferFactory().wrap(body))
+        );
     }
 
     @Override

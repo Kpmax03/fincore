@@ -7,6 +7,8 @@ import com.wallet_service.dto.requestdto.CreateWalletRequest;
 import com.wallet_service.dto.responsedto.WalletResponse;
 import com.wallet_service.entity.Wallet;
 import com.wallet_service.enums.WalletStatus;
+import com.wallet_service.exception.InvalidCurrencyException;
+import com.wallet_service.exception.WalletNotFoundException;
 import com.wallet_service.repository.WalletRepository;
 import com.wallet_service.service.WalletService;
 
@@ -50,7 +52,7 @@ public class WalletServiceImpl implements WalletService {
         try {
             Currency.getInstance(currencyCode);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException(
+            throw new InvalidCurrencyException(
                     "Unsupported currency: " + currencyCode
             );
         }
@@ -112,9 +114,7 @@ public class WalletServiceImpl implements WalletService {
         Wallet wallet = walletRepository
                 .findByIdAndUserId(walletId, userId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Wallet not found"
-                        )
+                        new WalletNotFoundException("Wallet not found")
                 );
 
         return new WalletResponse(
@@ -185,7 +185,7 @@ public class WalletServiceImpl implements WalletService {
 
         return walletRepository.findByIdAndUserId(walletId, userId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Wallet not found")
+                        new WalletNotFoundException("Wallet not found")
                 );
     }
 

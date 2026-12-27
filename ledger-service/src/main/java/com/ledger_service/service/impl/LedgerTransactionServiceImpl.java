@@ -68,7 +68,7 @@ public class LedgerTransactionServiceImpl
                 ledgerAccountRepository.findAllById(accountIds);
 
         if (accounts.size() != accountIds.size()) {
-            throw new IllegalArgumentException(
+            throw new ResourceNotFoundException(
                     "One or more ledger accounts do not exist"
             );
         }
