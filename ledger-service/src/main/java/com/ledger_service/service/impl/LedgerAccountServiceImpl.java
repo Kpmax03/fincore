@@ -10,6 +10,8 @@ import com.ledger_service.repository.LedgerAccountRepository;
 import com.ledger_service.repository.LedgerEntryRepository;
 import com.ledger_service.service.LedgerAccountService;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -57,10 +59,35 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
         account.setUserId(userId);
         account.setCurrency(normalizedCurrency);
 
-        LedgerAccount savedAccount =
-                ledgerAccountRepository.save(account);
+        LedgerAccount savedAccount;
+        try {
+            // Flush here so a concurrent request that won the unique
+            // wallet_id constraint is reported as the same domain conflict.
+            savedAccount = ledgerAccountRepository.saveAndFlush(account);
+        } catch (DataIntegrityViolationException exception) {
+            if (isWalletUniqueConstraintViolation(exception)) {
+                throw new IllegalStateException(
+                        "Ledger account already exists for this wallet",
+                        exception
+                );
+            }
+            throw exception;
+        }
 
         return toResponse(savedAccount);
+    }
+
+    private boolean isWalletUniqueConstraintViolation(Throwable exception) {
+        Throwable current = exception;
+        while (current != null) {
+            if (current instanceof ConstraintViolationException constraintViolation) {
+                return "uk_ledger_wallet".equalsIgnoreCase(
+                        constraintViolation.getConstraintName()
+                );
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     @Override
