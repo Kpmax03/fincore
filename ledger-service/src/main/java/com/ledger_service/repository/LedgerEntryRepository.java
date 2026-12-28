@@ -46,7 +46,7 @@ public interface LedgerEntryRepository
         JOIN ledger_transactions lt
             ON lt.id = le.transaction_id
         WHERE le.account_id = :accountId
-          AND lt.status = 'POSTED'
+          AND lt.status IN ('POSTED', 'REVERSED')
         """, nativeQuery = true)
     BigDecimal calculateAccountBalance(
             @Param("accountId") UUID accountId

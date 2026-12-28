@@ -138,15 +138,34 @@ public class LedgerTransactionServiceImpl
             );
         }
 
-        // 6. Create transaction in PENDING state
-        LedgerTransaction transaction = new LedgerTransaction();
-        transaction.setReference(request.reference());
-        transaction.setDescription(request.description());
-        transaction.setRequestFingerprint(fingerprint);
-        transaction.setStatus(LedgerTransactionStatus.PENDING);
+        // Insert atomically so concurrent requests with the same reference
+        // take the same idempotency path instead of racing on a unique key.
+        UUID transactionId = UUID.randomUUID();
+        int inserted = ledgerTransactionRepository.insertPendingIfAbsent(
+                transactionId,
+                request.reference(),
+                request.description(),
+                fingerprint
+        );
+        if (inserted == 0) {
+            LedgerTransaction prior = ledgerTransactionRepository
+                    .findByReference(request.reference())
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Transaction reference was claimed concurrently; retry the request"
+                    ));
+            if (fingerprint.equals(prior.getRequestFingerprint())) {
+                return toResponse(
+                        prior,
+                        ledgerEntryRepository.findAllByTransactionId(prior.getId())
+                );
+            }
+            throw new IllegalStateException(
+                    "Transaction reference already exists with a different request"
+            );
+        }
 
-        transaction = ledgerTransactionRepository.save(transaction);
-        UUID transactionId = transaction.getId();
+        LedgerTransaction transaction = ledgerTransactionRepository.findById(transactionId)
+                .orElseThrow(() -> new IllegalStateException("Could not load the newly created transaction"));
 
         // 7. Build ledger entries
         List<LedgerEntry> entries = request.entries()
@@ -225,11 +244,11 @@ public class LedgerTransactionServiceImpl
     private String fingerprint(PostLedgerTransactionRequest request) {
         StringBuilder canonical = new StringBuilder()
                 .append(request.description() == null ? "" : request.description()).append('\n');
-        for (LedgerEntryRequest entry : request.entries()) {
-            canonical.append(entry.accountId()).append('|')
-                    .append(entry.entryType()).append('|')
-                    .append(entry.amount().stripTrailingZeros().toPlainString()).append('\n');
-        }
+        request.entries().stream()
+                .map(entry -> entry.accountId() + "|" + entry.entryType() + "|"
+                        + entry.amount().stripTrailingZeros().toPlainString())
+                .sorted()
+                .forEach(value -> canonical.append(value).append('\n'));
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
                     .digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
@@ -255,11 +274,14 @@ public class LedgerTransactionServiceImpl
             String originalReference,
             ReverseLedgerTransactionRequest request
     ) {
-        LedgerTransaction original = ledgerTransactionRepository.findByReference(originalReference)
+        LedgerTransaction original = ledgerTransactionRepository.findByReferenceForUpdate(originalReference)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + originalReference));
         LedgerTransaction priorReversal = ledgerTransactionRepository.findByReference(request.reference()).orElse(null);
-        if (priorReversal != null && original.getId().equals(priorReversal.getReversalOfTransactionId())) {
-            return toResponse(priorReversal, ledgerEntryRepository.findAllByTransactionId(priorReversal.getId()));
+        if (priorReversal != null) {
+            if (original.getId().equals(priorReversal.getReversalOfTransactionId())) {
+                return toResponse(priorReversal, ledgerEntryRepository.findAllByTransactionId(priorReversal.getId()));
+            }
+            throw new IllegalStateException("Transaction reference already exists");
         }
         if (original.getStatus() != LedgerTransactionStatus.POSTED) {
             throw new IllegalStateException("Only posted transactions can be reversed");
@@ -322,12 +344,19 @@ public class LedgerTransactionServiceImpl
         ));
         LedgerTransaction reversalEntity = ledgerTransactionRepository.findById(reversal.id())
                 .orElseThrow(() -> new ResourceNotFoundException("Reversal transaction not found"));
+        if (reversalEntity.getReversalOfTransactionId() != null
+                && !original.getId().equals(reversalEntity.getReversalOfTransactionId())) {
+            throw new IllegalStateException("Transaction reference already belongs to another reversal");
+        }
         reversalEntity.setReversalOfTransactionId(original.getId());
-        ledgerTransactionRepository.save(reversalEntity);
+        reversalEntity = ledgerTransactionRepository.save(reversalEntity);
         if (fullReversal) {
             original.setStatus(LedgerTransactionStatus.REVERSED);
             ledgerTransactionRepository.save(original);
         }
-        return reversal;
+        return toResponse(
+                reversalEntity,
+                ledgerEntryRepository.findAllByTransactionId(reversalEntity.getId())
+        );
     }
 }
