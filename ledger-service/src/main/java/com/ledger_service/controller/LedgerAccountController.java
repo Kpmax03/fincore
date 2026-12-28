@@ -4,6 +4,9 @@ import com.ledger_service.dto.requestdto.CreateLedgerAccountRequest;
 import com.ledger_service.dto.responsedto.LedgerAccountBalanceResponse;
 import com.ledger_service.dto.responsedto.LedgerAccountResponse;
 import com.ledger_service.dto.responsedto.LedgerEntryResponse;
+import com.ledger_service.exception.TrustedServiceRequiredException;
+import com.ledger_service.enums.LedgerAccountStatus;
+import com.ledger_service.security.InternalServiceKeyValidator;
 import com.ledger_service.service.LedgerAccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,13 +27,22 @@ import java.util.UUID;
 public class LedgerAccountController {
 
     private final LedgerAccountService ledgerAccountService;
+    private final InternalServiceKeyValidator internalServiceKeyValidator;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public LedgerAccountResponse createAccount(
             @AuthenticationPrincipal UUID userId,
+            @RequestHeader(value = "X-Internal-Service-Key", required = false)
+            String serviceKey,
             @Valid @RequestBody CreateLedgerAccountRequest request
     ) {
+        if (!internalServiceKeyValidator.isValid(serviceKey)) {
+            throw new TrustedServiceRequiredException(
+                    "Trusted service credentials are required"
+            );
+        }
+
         return ledgerAccountService.createAccount(
                 request.walletId(),
                 userId,
@@ -43,6 +55,19 @@ public class LedgerAccountController {
             @AuthenticationPrincipal UUID userId
     ) {
         return ledgerAccountService.getAccountsByUserId(userId);
+    }
+
+    @PatchMapping("/{walletId}/status")
+    public LedgerAccountResponse updateAccountStatus(
+            @AuthenticationPrincipal UUID userId,
+            @PathVariable UUID walletId,
+            @RequestHeader(value = "X-Internal-Service-Key", required = false) String serviceKey,
+            @RequestBody LedgerAccountStatus status
+    ) {
+        if (!internalServiceKeyValidator.isValid(serviceKey)) {
+            throw new TrustedServiceRequiredException("Trusted service credentials are required");
+        }
+        return ledgerAccountService.updateAccountStatus(walletId, userId, status);
     }
     @GetMapping("/{walletId}/balance")
     public LedgerAccountBalanceResponse getAccountBalance(
@@ -58,7 +83,7 @@ public class LedgerAccountController {
     public Page<LedgerEntryResponse> getAccountTransactionHistory(
             @AuthenticationPrincipal UUID userId,
             @PathVariable UUID walletId,
-            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
+            @PageableDefault(size = 20, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC)
             Pageable pageable
     ) {
         return ledgerAccountService.getAccountTransactionHistory(

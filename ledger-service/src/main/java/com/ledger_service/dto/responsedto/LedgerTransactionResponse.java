@@ -13,6 +13,7 @@ public record LedgerTransactionResponse(
         String description,
         LedgerTransactionStatus status,
         Instant createdAt,
+        UUID reversalOfTransactionId,
         List<LedgerEntryResponse> entries
 ) {
 }

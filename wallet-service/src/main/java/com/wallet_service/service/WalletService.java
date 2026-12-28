@@ -18,9 +18,9 @@ public interface WalletService {
 
     WalletResponse getWallet(UUID userId, UUID walletId);
 
-    WalletResponse freezeWallet(UUID userId, UUID walletId);
+    WalletResponse freezeWallet(UUID userId, UUID walletId, String authorization);
 
-    WalletResponse unfreezeWallet(UUID userId, UUID walletId);
+    WalletResponse unfreezeWallet(UUID userId, UUID walletId, String authorization);
 
-    WalletResponse closeWallet(UUID userId, UUID walletId);
+    WalletResponse closeWallet(UUID userId, UUID walletId, String authorization);
 }

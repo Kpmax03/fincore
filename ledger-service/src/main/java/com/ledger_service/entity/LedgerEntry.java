@@ -44,4 +44,14 @@ public class LedgerEntry {
     protected void onCreate() {
         createdAt = Instant.now();
     }
+
+    @PreUpdate
+    protected void rejectUpdate() {
+        throw new IllegalStateException("Ledger entries are immutable");
+    }
+
+    @PreRemove
+    protected void rejectDelete() {
+        throw new IllegalStateException("Ledger entries cannot be deleted");
+    }
 }

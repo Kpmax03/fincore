@@ -1,6 +1,7 @@
 package com.ledger_service.entity;
 
 import jakarta.persistence.*;
+import com.ledger_service.enums.LedgerAccountStatus;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -35,6 +36,10 @@ public class LedgerAccount {
 
     @Column(nullable = false, length = 3)
     private String currency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20) default 'ACTIVE'")
+    private LedgerAccountStatus status = LedgerAccountStatus.ACTIVE;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

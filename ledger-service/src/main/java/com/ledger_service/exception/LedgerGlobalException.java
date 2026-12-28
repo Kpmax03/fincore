@@ -88,4 +88,16 @@ public class LedgerGlobalException {
                 HttpStatus.CONFLICT
         );
     }
+
+    @ExceptionHandler(TrustedServiceRequiredException.class)
+    public ResponseEntity<ErrorResponse> handleUntrustedService(
+            TrustedServiceRequiredException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                exception,
+                request,
+                HttpStatus.FORBIDDEN
+        );
+    }
 }

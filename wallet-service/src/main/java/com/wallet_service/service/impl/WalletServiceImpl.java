@@ -14,6 +14,7 @@ import com.wallet_service.service.WalletService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -28,12 +29,16 @@ public class WalletServiceImpl implements WalletService {
 
     private final LedgerServiceClient ledgerServiceClient;
 
+    private final String ledgerInternalServiceKey;
+
     public WalletServiceImpl(
             WalletRepository walletRepository,
-            LedgerServiceClient ledgerServiceClient
+            LedgerServiceClient ledgerServiceClient,
+            @Value("${ledger.internal-service-key}") String ledgerInternalServiceKey
     ) {
         this.walletRepository = walletRepository;
         this.ledgerServiceClient = ledgerServiceClient;
+        this.ledgerInternalServiceKey = ledgerInternalServiceKey;
     }
 
     @Override
@@ -77,7 +82,8 @@ public class WalletServiceImpl implements WalletService {
                         savedWallet.getId(),
                         savedWallet.getCurrency()
                 ),
-                authorization
+                authorization,
+                ledgerInternalServiceKey
         );
 
         return new WalletResponse(
@@ -128,7 +134,7 @@ public class WalletServiceImpl implements WalletService {
     }
     @Override
     @Transactional
-    public WalletResponse freezeWallet(UUID userId, UUID walletId) {
+    public WalletResponse freezeWallet(UUID userId, UUID walletId, String authorization) {
 
         Wallet wallet = getOwnedWallet(userId, walletId);
 
@@ -139,13 +145,14 @@ public class WalletServiceImpl implements WalletService {
         }
 
         wallet.setStatus(WalletStatus.FROZEN);
-
-        return toWalletResponse(walletRepository.save(wallet));
+        Wallet saved = walletRepository.save(wallet);
+        ledgerServiceClient.updateLedgerAccountStatus(walletId, "FROZEN", authorization, ledgerInternalServiceKey);
+        return toWalletResponse(saved);
     }
 
     @Override
     @Transactional
-    public WalletResponse unfreezeWallet(UUID userId, UUID walletId) {
+    public WalletResponse unfreezeWallet(UUID userId, UUID walletId, String authorization) {
 
         Wallet wallet = getOwnedWallet(userId, walletId);
 
@@ -156,13 +163,14 @@ public class WalletServiceImpl implements WalletService {
         }
 
         wallet.setStatus(WalletStatus.ACTIVE);
-
-        return toWalletResponse(walletRepository.save(wallet));
+        Wallet saved = walletRepository.save(wallet);
+        ledgerServiceClient.updateLedgerAccountStatus(walletId, "ACTIVE", authorization, ledgerInternalServiceKey);
+        return toWalletResponse(saved);
     }
 
     @Override
     @Transactional
-    public WalletResponse closeWallet(UUID userId, UUID walletId) {
+    public WalletResponse closeWallet(UUID userId, UUID walletId, String authorization) {
 
         Wallet wallet = getOwnedWallet(userId, walletId);
 
@@ -177,8 +185,9 @@ public class WalletServiceImpl implements WalletService {
         }
 
         wallet.setStatus(WalletStatus.CLOSED);
-
-        return toWalletResponse(walletRepository.save(wallet));
+        Wallet saved = walletRepository.save(wallet);
+        ledgerServiceClient.updateLedgerAccountStatus(walletId, "CLOSED", authorization, ledgerInternalServiceKey);
+        return toWalletResponse(saved);
     }
 
     private Wallet getOwnedWallet(UUID userId, UUID walletId) {

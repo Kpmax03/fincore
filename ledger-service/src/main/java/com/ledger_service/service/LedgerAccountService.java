@@ -4,6 +4,7 @@ import com.ledger_service.dto.responsedto.LedgerAccountBalanceResponse;
 import com.ledger_service.dto.responsedto.LedgerAccountResponse;
 import com.ledger_service.dto.responsedto.LedgerEntryResponse;
 import com.ledger_service.dto.responsedto.LedgerTransactionResponse;
+import com.ledger_service.enums.LedgerAccountStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -21,6 +22,8 @@ public interface LedgerAccountService {
     List<LedgerAccountResponse> getAccountsByUserId(UUID userId);
 
     LedgerAccountResponse getAccountByWalletId(UUID walletId);
+
+    LedgerAccountResponse updateAccountStatus(UUID walletId, UUID userId, LedgerAccountStatus status);
 
     LedgerAccountBalanceResponse getAccountBalance(
             UUID walletId,

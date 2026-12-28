@@ -4,6 +4,7 @@ import com.ledger_service.dto.responsedto.LedgerAccountBalanceResponse;
 import com.ledger_service.dto.responsedto.LedgerAccountResponse;
 import com.ledger_service.dto.responsedto.LedgerEntryResponse;
 import com.ledger_service.entity.LedgerAccount;
+import com.ledger_service.enums.LedgerAccountStatus;
 import com.ledger_service.exception.ResourceNotFoundException;
 import com.ledger_service.repository.LedgerAccountRepository;
 import com.ledger_service.repository.LedgerEntryRepository;
@@ -83,6 +84,22 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
         return toResponse(account);
     }
 
+    @Override
+    @Transactional
+    public LedgerAccountResponse updateAccountStatus(UUID walletId, UUID userId, LedgerAccountStatus status) {
+        LedgerAccount account = ledgerAccountRepository.findByWalletIdAndUserId(walletId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ledger account not found"));
+        if (account.getStatus() == LedgerAccountStatus.CLOSED && status != LedgerAccountStatus.CLOSED) {
+            throw new IllegalStateException("A closed ledger account cannot be reopened");
+        }
+        if (status == LedgerAccountStatus.CLOSED
+                && ledgerEntryRepository.calculateAccountBalance(account.getId()).compareTo(BigDecimal.ZERO) != 0) {
+            throw new IllegalStateException("Ledger account must have a zero balance before closing");
+        }
+        account.setStatus(status);
+        return toResponse(ledgerAccountRepository.save(account));
+    }
+
     private LedgerAccountResponse toResponse(LedgerAccount account) {
 
         return new LedgerAccountResponse(
@@ -90,7 +107,8 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
                 account.getWalletId(),
                 account.getUserId(),
                 account.getCurrency(),
-                account.getCreatedAt()
+                account.getCreatedAt(),
+                account.getStatus()
         );
     }
     @Override
@@ -127,7 +145,7 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
                 .orElseThrow(() -> new ResourceNotFoundException("Ledger account not found"));
 
         return ledgerEntryRepository
-                .findAllByAccountIdOrderByCreatedAtDesc(
+                .findAllByAccountIdOrderByCreatedAtDescIdDesc(
                         account.getId(),
                         pageable
                 )

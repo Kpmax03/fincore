@@ -16,6 +16,19 @@ public interface LedgerEntryRepository
 
     List<LedgerEntry> findAllByTransactionId(UUID transactionId);
 
+    @Query("""
+            SELECT e
+            FROM LedgerEntry e
+            JOIN LedgerAccount a ON a.id = e.accountId
+            WHERE e.transactionId = :transactionId
+              AND a.userId = :userId
+            ORDER BY e.createdAt DESC, e.id DESC
+            """)
+    List<LedgerEntry> findAllByTransactionIdAndUserId(
+            @Param("transactionId") UUID transactionId,
+            @Param("userId") UUID userId
+    );
+
     List<LedgerEntry> findAllByAccountId(UUID accountId);
 
     @Query(value = """
@@ -38,7 +51,7 @@ public interface LedgerEntryRepository
     BigDecimal calculateAccountBalance(
             @Param("accountId") UUID accountId
     );
-    Page<LedgerEntry> findAllByAccountIdOrderByCreatedAtDesc(
+    Page<LedgerEntry> findAllByAccountIdOrderByCreatedAtDescIdDesc(
             UUID accountId,
             Pageable pageable
     );

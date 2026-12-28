@@ -34,6 +34,12 @@ public class LedgerTransaction {
     @Column(length = 500)
     private String description;
 
+    @Column(name = "request_fingerprint", length = 64)
+    private String requestFingerprint;
+
+    @Column(name = "reversal_of_transaction_id")
+    private UUID reversalOfTransactionId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private LedgerTransactionStatus status =

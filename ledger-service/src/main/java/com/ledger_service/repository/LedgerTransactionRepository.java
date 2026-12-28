@@ -15,6 +15,8 @@ public interface LedgerTransactionRepository
 
     boolean existsByReference(String reference);
 
+    java.util.List<LedgerTransaction> findAllByReversalOfTransactionId(UUID transactionId);
+
     @Query("""
     SELECT DISTINCT t
     FROM LedgerTransaction t
