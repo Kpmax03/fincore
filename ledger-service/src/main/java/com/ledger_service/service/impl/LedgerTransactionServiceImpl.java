@@ -276,41 +276,19 @@ public class LedgerTransactionServiceImpl
     ) {
         LedgerTransaction original = ledgerTransactionRepository.findByReferenceForUpdate(originalReference)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + originalReference));
-        LedgerTransaction priorReversal = ledgerTransactionRepository.findByReference(request.reference()).orElse(null);
-        if (priorReversal != null) {
-            if (original.getId().equals(priorReversal.getReversalOfTransactionId())) {
-                return toResponse(priorReversal, ledgerEntryRepository.findAllByTransactionId(priorReversal.getId()));
-            }
-            throw new IllegalStateException("Transaction reference already exists");
-        }
-        if (original.getStatus() != LedgerTransactionStatus.POSTED) {
-            throw new IllegalStateException("Only posted transactions can be reversed");
-        }
         List<LedgerEntry> originalEntries = ledgerEntryRepository.findAllByTransactionId(original.getId());
         if (originalEntries.isEmpty()) {
             throw new IllegalStateException("Transaction has no entries to reverse");
         }
 
-        BigDecimal alreadyReversed = ledgerTransactionRepository
-                .findAllByReversalOfTransactionId(original.getId()).stream()
-                .flatMap(reversal -> ledgerEntryRepository.findAllByTransactionId(reversal.getId()).stream())
-                .filter(entry -> entry.getEntryType() == EntryType.DEBIT)
-                .map(LedgerEntry::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal originalDebitTotal = originalEntries.stream()
                 .filter(entry -> entry.getEntryType() == EntryType.DEBIT)
                 .map(LedgerEntry::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (alreadyReversed.compareTo(originalDebitTotal) >= 0) {
-            throw new IllegalStateException("Transaction has already been fully reversed");
-        }
 
         List<LedgerEntryRequest> reversalEntries;
-        boolean fullReversal = request.amount() == null;
-        if (fullReversal) {
-            if (alreadyReversed.signum() > 0) {
-                throw new IllegalStateException("A full reversal cannot follow a partial reversal; reverse only the remaining amount");
-            }
+        LedgerEntry debit = null;
+        if (request.amount() == null) {
             reversalEntries = originalEntries.stream()
                     .map(entry -> new LedgerEntryRequest(entry.getAccountId(),
                             entry.getEntryType() == EntryType.DEBIT ? EntryType.CREDIT : EntryType.DEBIT,
@@ -320,28 +298,61 @@ public class LedgerTransactionServiceImpl
             if (originalEntries.size() != 2) {
                 throw new IllegalArgumentException("Partial reversal requires an original transaction with one debit and one credit");
             }
-            LedgerEntry debit = originalEntries.stream().filter(e -> e.getEntryType() == EntryType.DEBIT).findFirst()
+            debit = originalEntries.stream().filter(e -> e.getEntryType() == EntryType.DEBIT).findFirst()
                     .orElseThrow(() -> new IllegalStateException("Original transaction must have one debit and one credit"));
             LedgerEntry credit = originalEntries.stream().filter(e -> e.getEntryType() == EntryType.CREDIT).findFirst()
                     .orElseThrow(() -> new IllegalStateException("Original transaction must have one debit and one credit"));
             if (request.amount().compareTo(debit.getAmount()) > 0) {
                 throw new IllegalArgumentException("Reversal amount cannot exceed the original transaction amount");
             }
-            if (request.amount().add(alreadyReversed).compareTo(debit.getAmount()) > 0) {
-                throw new IllegalArgumentException("Cumulative reversals cannot exceed the original transaction amount");
-            }
             reversalEntries = List.of(
                     new LedgerEntryRequest(debit.getAccountId(), EntryType.CREDIT, request.amount()),
                     new LedgerEntryRequest(credit.getAccountId(), EntryType.DEBIT, request.amount())
             );
+        }
+
+        String reversalDescription = request.description() == null
+                ? "Reversal of " + originalReference
+                : request.description();
+        PostLedgerTransactionRequest reversalRequest = new PostLedgerTransactionRequest(
+                request.reference(), reversalDescription, reversalEntries
+        );
+        LedgerTransaction priorReversal = ledgerTransactionRepository.findByReference(request.reference()).orElse(null);
+        if (priorReversal != null) {
+            if (original.getId().equals(priorReversal.getReversalOfTransactionId())
+                    && fingerprint(reversalRequest).equals(priorReversal.getRequestFingerprint())) {
+                return toResponse(priorReversal, ledgerEntryRepository.findAllByTransactionId(priorReversal.getId()));
+            }
+            throw new IllegalStateException("Transaction reference already exists with a different reversal request");
+        }
+
+        if (original.getStatus() != LedgerTransactionStatus.POSTED) {
+            throw new IllegalStateException("Only posted transactions can be reversed");
+        }
+
+        BigDecimal alreadyReversed = ledgerTransactionRepository
+                .findAllByReversalOfTransactionId(original.getId()).stream()
+                .flatMap(reversal -> ledgerEntryRepository.findAllByTransactionId(reversal.getId()).stream())
+                .filter(entry -> entry.getEntryType() == EntryType.DEBIT)
+                .map(LedgerEntry::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (alreadyReversed.compareTo(originalDebitTotal) >= 0) {
+            throw new IllegalStateException("Transaction has already been fully reversed");
+        }
+
+        boolean fullReversal = request.amount() == null;
+        if (fullReversal) {
+            if (alreadyReversed.signum() > 0) {
+                throw new IllegalStateException("A full reversal cannot follow a partial reversal; reverse only the remaining amount");
+            }
+        } else {
+            if (request.amount().add(alreadyReversed).compareTo(debit.getAmount()) > 0) {
+                throw new IllegalArgumentException("Cumulative reversals cannot exceed the original transaction amount");
+            }
             fullReversal = request.amount().add(alreadyReversed).compareTo(debit.getAmount()) == 0;
         }
 
-        LedgerTransactionResponse reversal = postTransaction(new PostLedgerTransactionRequest(
-                request.reference(),
-                request.description() == null ? "Reversal of " + originalReference : request.description(),
-                reversalEntries
-        ));
+        LedgerTransactionResponse reversal = postTransaction(reversalRequest);
         LedgerTransaction reversalEntity = ledgerTransactionRepository.findById(reversal.id())
                 .orElseThrow(() -> new ResourceNotFoundException("Reversal transaction not found"));
         if (reversalEntity.getReversalOfTransactionId() != null

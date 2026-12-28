@@ -20,6 +20,14 @@ public class LedgerGlobalException {
         return buildErrorResponse(exception,servletRequest,HttpStatus.NOT_FOUND);
     }
 
+    @ExceptionHandler(DuplicateLedgerAccountException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateLedgerAccount(
+            DuplicateLedgerAccountException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(exception, request, HttpStatus.CONFLICT);
+    }
+
     private ResponseEntity<ErrorResponse> buildErrorResponse(Exception exception,HttpServletRequest servletRequest,HttpStatus httpStatus){
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .message(exception.getMessage())

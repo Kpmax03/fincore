@@ -5,6 +5,7 @@ import com.ledger_service.dto.responsedto.LedgerAccountResponse;
 import com.ledger_service.dto.responsedto.LedgerEntryResponse;
 import com.ledger_service.entity.LedgerAccount;
 import com.ledger_service.enums.LedgerAccountStatus;
+import com.ledger_service.exception.DuplicateLedgerAccountException;
 import com.ledger_service.exception.ResourceNotFoundException;
 import com.ledger_service.repository.LedgerAccountRepository;
 import com.ledger_service.repository.LedgerEntryRepository;
@@ -39,7 +40,7 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
     ) {
 
         if (ledgerAccountRepository.existsByWalletId(walletId)) {
-            throw new IllegalStateException(
+            throw new DuplicateLedgerAccountException(
                     "Ledger account already exists for this wallet"
             );
         }
@@ -66,7 +67,7 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
             savedAccount = ledgerAccountRepository.saveAndFlush(account);
         } catch (DataIntegrityViolationException exception) {
             if (isWalletUniqueConstraintViolation(exception)) {
-                throw new IllegalStateException(
+                throw new DuplicateLedgerAccountException(
                         "Ledger account already exists for this wallet",
                         exception
                 );
