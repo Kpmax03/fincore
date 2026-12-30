@@ -1,6 +1,7 @@
 package com.ledger_service.repository;
 
 import com.ledger_service.entity.LedgerAccount;
+import com.ledger_service.enums.LedgerAccountType;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -21,9 +22,19 @@ public interface LedgerAccountRepository
             UUID userId
     );
 
-    List<LedgerAccount> findAllByUserId(UUID userId);
+    List<LedgerAccount> findAllByUserIdAndAccountType(
+            UUID userId,
+            LedgerAccountType accountType
+    );
 
     boolean existsByWalletId(UUID walletId);
+
+    Optional<LedgerAccount> findBySystemAccountKey(String systemAccountKey);
+
+    Optional<LedgerAccount> findByCurrencyAndAccountType(
+            String currency,
+            LedgerAccountType accountType
+    );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

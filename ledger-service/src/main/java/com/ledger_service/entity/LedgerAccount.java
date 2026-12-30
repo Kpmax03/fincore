@@ -1,5 +1,6 @@
 package com.ledger_service.entity;
 
+import com.ledger_service.enums.LedgerAccountType;
 import jakarta.persistence.*;
 import com.ledger_service.enums.LedgerAccountStatus;
 import lombok.Getter;
@@ -36,6 +37,13 @@ public class LedgerAccount {
 
     @Column(nullable = false, length = 3)
     private String currency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false, length = 30)
+    private LedgerAccountType accountType = LedgerAccountType.CUSTOMER;
+
+    @Column(name = "system_account_key", length = 100)
+    private String systemAccountKey;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20, columnDefinition = "varchar(20) default 'ACTIVE'")
