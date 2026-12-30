@@ -69,10 +69,11 @@ public class LedgerTransactionServiceImpl
                 .stream()
                 .map(LedgerEntryRequest::accountId)
                 .distinct()
+                .sorted()
                 .toList();
 
         List<LedgerAccount> accounts =
-                ledgerAccountRepository.findAllById(accountIds);
+                ledgerAccountRepository.findAllByIdForUpdate(accountIds);
 
         if (accounts.size() != accountIds.size()) {
             throw new ResourceNotFoundException(
@@ -88,6 +89,35 @@ public class LedgerTransactionServiceImpl
 
         // 4. Validate currency consistency and calculate totals
         String currency = null;
+
+        // Check available balance for every account being debited.
+        Map<UUID, BigDecimal> debitAmountsByAccount =
+                request.entries()
+                        .stream()
+                        .filter(entry -> entry.entryType() == EntryType.DEBIT)
+                        .collect(Collectors.groupingBy(
+                                LedgerEntryRequest::accountId,
+                                Collectors.reducing(
+                                        BigDecimal.ZERO,
+                                        LedgerEntryRequest::amount,
+                                        BigDecimal::add
+                                )
+                        ));
+
+        for (Map.Entry<UUID, BigDecimal> debit : debitAmountsByAccount.entrySet()) {
+
+            BigDecimal availableBalance =
+                    ledgerEntryRepository.calculateAccountBalance(debit.getKey());
+
+            if (availableBalance.compareTo(debit.getValue()) < 0) {
+                throw new IllegalStateException(
+                        "Insufficient funds. Available balance: "
+                                + availableBalance
+                                + ", requested debit: "
+                                + debit.getValue()
+                );
+            }
+        }
 
         BigDecimal totalDebit = BigDecimal.ZERO;
         BigDecimal totalCredit = BigDecimal.ZERO;
