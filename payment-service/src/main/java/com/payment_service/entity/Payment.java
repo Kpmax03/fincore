@@ -8,13 +8,16 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity
 @Table(
         name = "payments",
         uniqueConstraints = {
                 @UniqueConstraint(
+                        name = "uk_payment_user_idempotency",
+                        columnNames = {"user_id", "idempotency_key"}
+                ),
+                @UniqueConstraint(
                         name = "uk_payment_reference",
-                        columnNames = "reference"
+                        columnNames = {"reference"}
                 )
         }
 )
@@ -55,6 +58,12 @@ public class Payment {
 
     @Column(nullable = false)
     private Instant updatedAt;
+
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+
+    @Column(name = "idempotency_key", nullable = false, length = 100)
+    private String idempotencyKey;
 
     @PrePersist
     protected void onCreate() {

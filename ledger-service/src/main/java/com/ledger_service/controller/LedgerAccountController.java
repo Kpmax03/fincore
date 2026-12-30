@@ -92,4 +92,18 @@ public class LedgerAccountController {
                 pageable
         );
     }
+    @GetMapping("/internal/accounts/wallet/{walletId}")
+    public LedgerAccountResponse getAccountByWalletId(
+            @PathVariable UUID walletId,
+            @RequestHeader(value = "X-Internal-Service-Key", required = false)
+            String serviceKey
+    ) {
+        if (!internalServiceKeyValidator.isValid(serviceKey)) {
+            throw new TrustedServiceRequiredException(
+                    "Trusted service credentials are required"
+            );
+        }
+
+        return ledgerAccountService.getAccountByWalletId(walletId);
+    }
 }

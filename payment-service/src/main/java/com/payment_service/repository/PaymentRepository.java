@@ -12,11 +12,20 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Optional<Payment> findByReference(String reference);
 
+    Optional<Payment> findByUserIdAndIdempotencyKey(
+            UUID userId,
+            String idempotencyKey
+    );
+
     boolean existsByReference(String reference);
 
-    Page<Payment> findAllBySenderWalletIdOrReceiverWalletId(
-            UUID senderWalletId,
-            UUID receiverWalletId,
+    Page<Payment> findAllByUserId(
+            UUID userId,
             Pageable pageable
+    );
+
+    Optional<Payment> findByIdAndUserId(
+            UUID paymentId,
+            UUID userId
     );
 }
