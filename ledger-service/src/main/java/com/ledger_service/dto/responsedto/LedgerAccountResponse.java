@@ -3,6 +3,7 @@ package com.ledger_service.dto.responsedto;
 import java.time.Instant;
 import java.util.UUID;
 import com.ledger_service.enums.LedgerAccountStatus;
+import com.ledger_service.enums.LedgerAccountType;
 
 public record LedgerAccountResponse(
         UUID id,
@@ -10,6 +11,7 @@ public record LedgerAccountResponse(
         UUID userId,
         String currency,
         Instant createdAt,
-        LedgerAccountStatus status
+        LedgerAccountStatus status,
+        LedgerAccountType accountType
 ) {
 }

@@ -1,20 +1,24 @@
 package com.ledger_service.service.impl;
 
+import com.ledger_service.dto.requestdto.FundLedgerAccountRequest;
 import com.ledger_service.dto.requestdto.LedgerEntryRequest;
 import com.ledger_service.dto.requestdto.PostLedgerTransactionRequest;
 import com.ledger_service.dto.requestdto.ReverseLedgerTransactionRequest;
+import com.ledger_service.dto.responsedto.LedgerAccountResponse;
 import com.ledger_service.dto.responsedto.LedgerEntryResponse;
 import com.ledger_service.dto.responsedto.LedgerTransactionResponse;
 import com.ledger_service.entity.LedgerAccount;
 import com.ledger_service.entity.LedgerEntry;
 import com.ledger_service.entity.LedgerTransaction;
 import com.ledger_service.enums.EntryType;
+import com.ledger_service.enums.LedgerAccountType;
 import com.ledger_service.enums.LedgerTransactionStatus;
 import com.ledger_service.enums.LedgerAccountStatus;
 import com.ledger_service.exception.ResourceNotFoundException;
 import com.ledger_service.repository.LedgerAccountRepository;
 import com.ledger_service.repository.LedgerEntryRepository;
 import com.ledger_service.repository.LedgerTransactionRepository;
+import com.ledger_service.service.LedgerAccountService;
 import com.ledger_service.service.LedgerTransactionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -40,6 +44,7 @@ public class LedgerTransactionServiceImpl
     private final LedgerAccountRepository ledgerAccountRepository;
     private final LedgerTransactionRepository ledgerTransactionRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
+    private final LedgerAccountService ledgerAccountService;
 
     @Override
     @Transactional
@@ -124,6 +129,14 @@ public class LedgerTransactionServiceImpl
                         ));
 
         for (Map.Entry<UUID, BigDecimal> debit : debitAmountsByAccount.entrySet()) {
+
+            LedgerAccount account = accountMap.get(debit.getKey());
+
+            // System clearing accounts are allowed to have negative balances.
+            // Customer accounts must always have sufficient funds.
+            if (account.getAccountType() == LedgerAccountType.SYSTEM_CLEARING) {
+                continue;
+            }
 
             BigDecimal availableBalance =
                     ledgerEntryRepository.calculateAccountBalance(debit.getKey());
@@ -418,5 +431,60 @@ public class LedgerTransactionServiceImpl
                 reversalEntity,
                 ledgerEntryRepository.findAllByTransactionId(reversalEntity.getId())
         );
+    }
+    @Override
+    @Transactional
+    public LedgerTransactionResponse fundAccount(
+            FundLedgerAccountRequest request
+    ) {
+
+        String currency = request.currency().toUpperCase();
+
+        LedgerAccountResponse customerAccountResponse =
+                ledgerAccountService.getCustomerAccountByWalletIdAndUserId(
+                        request.walletId(),
+                        request.userId()
+                );
+
+        if (!customerAccountResponse.currency().equals(currency)) {
+            throw new IllegalArgumentException(
+                    "Funding currency must match wallet currency"
+            );
+        }
+
+        if (customerAccountResponse.status() != LedgerAccountStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Cannot fund an inactive ledger account"
+            );
+        }
+
+        LedgerAccountResponse clearingAccountResponse =
+                ledgerAccountService.getOrCreateSystemClearingAccount(currency);
+
+        if (clearingAccountResponse.status() != LedgerAccountStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "System clearing account is not active"
+            );
+        }
+
+        PostLedgerTransactionRequest transactionRequest =
+                new PostLedgerTransactionRequest(
+                        request.reference(),
+                        "Simulated wallet funding",
+                        List.of(
+                                new LedgerEntryRequest(
+                                        clearingAccountResponse.id(),
+                                        EntryType.DEBIT,
+                                        request.amount()
+                                ),
+                                new LedgerEntryRequest(
+                                        customerAccountResponse.id(),
+                                        EntryType.CREDIT,
+                                        request.amount()
+                                )
+                        )
+                );
+
+        return postTransaction(transactionRequest);
     }
 }

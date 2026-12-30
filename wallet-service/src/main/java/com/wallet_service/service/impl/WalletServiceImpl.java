@@ -4,6 +4,10 @@ package com.wallet_service.service.impl;
 import com.wallet_service.client.LedgerServiceClient;
 import com.wallet_service.dto.requestdto.CreateLedgerAccountRequest;
 import com.wallet_service.dto.requestdto.CreateWalletRequest;
+import com.wallet_service.dto.requestdto.FundLedgerAccountRequest;
+import com.wallet_service.dto.requestdto.FundWalletRequest;
+import com.wallet_service.dto.responsedto.LedgerTransactionResponse;
+import com.wallet_service.dto.responsedto.WalletFundingResponse;
 import com.wallet_service.dto.responsedto.WalletResponse;
 import com.wallet_service.entity.Wallet;
 import com.wallet_service.enums.WalletStatus;
@@ -17,10 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
-import java.util.Currency;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.*;
 
 @Service
 public class WalletServiceImpl implements WalletService {
@@ -190,6 +194,71 @@ public class WalletServiceImpl implements WalletService {
         return toWalletResponse(saved);
     }
 
+    @Override
+    public WalletFundingResponse fundWallet(
+            UUID userId,
+            UUID walletId,
+            String idempotencyKey,
+            FundWalletRequest request,
+            String authorization
+    ) {
+
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Idempotency-Key header is required"
+            );
+        }
+
+        if (idempotencyKey.length() > 200) {
+            throw new IllegalArgumentException(
+                    "Idempotency key must not exceed 200 characters"
+            );
+        }
+
+        Wallet wallet = walletRepository
+                .findByIdAndUserId(walletId, userId)
+                .orElseThrow(() ->
+                        new WalletNotFoundException("Wallet not found")
+                );
+
+        if (wallet.getStatus() != WalletStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Only active wallets can be funded"
+            );
+        }
+
+        String reference = generateFundingReference(
+                userId,
+                walletId,
+                idempotencyKey
+        );
+
+        FundLedgerAccountRequest ledgerRequest =
+                new FundLedgerAccountRequest(
+                        wallet.getId(),
+                        userId,
+                        request.amount(),
+                        wallet.getCurrency(),
+                        reference
+                );
+
+        LedgerTransactionResponse transaction =
+                ledgerServiceClient.fundLedgerAccount(
+                        ledgerRequest,
+                        authorization,
+                        ledgerInternalServiceKey
+                );
+
+        return new WalletFundingResponse(
+                wallet.getId(),
+                request.amount(),
+                wallet.getCurrency(),
+                transaction.reference(),
+                transaction.id(),
+                transaction.status(),
+                transaction.createdAt()
+        );
+    }
     private Wallet getOwnedWallet(UUID userId, UUID walletId) {
 
         return walletRepository.findByIdAndUserId(walletId, userId)
@@ -208,5 +277,26 @@ public class WalletServiceImpl implements WalletService {
                 wallet.getStatus(),
                 wallet.getCreatedAt()
         );
+    }
+    private String generateFundingReference(
+            UUID userId,
+            UUID walletId,
+            String idempotencyKey
+    ) {
+
+        String input = userId + ":" + walletId + ":" + idempotencyKey;
+
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(input.getBytes(StandardCharsets.UTF_8));
+
+            return "WALLET-FUND-" + HexFormat.of().formatHex(digest);
+
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(
+                    "SHA-256 algorithm unavailable",
+                    exception
+            );
+        }
     }
 }

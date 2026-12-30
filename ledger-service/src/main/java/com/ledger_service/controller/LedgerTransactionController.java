@@ -1,5 +1,6 @@
 package com.ledger_service.controller;
 
+import com.ledger_service.dto.requestdto.FundLedgerAccountRequest;
 import com.ledger_service.dto.requestdto.PostLedgerTransactionRequest;
 import com.ledger_service.dto.requestdto.ReverseLedgerTransactionRequest;
 import com.ledger_service.dto.responsedto.LedgerTransactionResponse;
@@ -57,5 +58,26 @@ public class LedgerTransactionController {
             @AuthenticationPrincipal UUID userId
     ) {
         return ledgerTransactionService.getTransactionByReference(reference, userId);
+    }
+
+    @PostMapping("/internal/funding")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LedgerTransactionResponse fundAccount(
+            @RequestHeader(
+                    value = "X-Internal-Service-Key",
+                    required = false
+            )
+            String serviceKey,
+
+            @Valid @RequestBody FundLedgerAccountRequest request
+    ) {
+
+        if (!internalServiceKeyValidator.isValid(serviceKey)) {
+            throw new TrustedServiceRequiredException(
+                    "Trusted service credentials are required"
+            );
+        }
+
+        return ledgerTransactionService.fundAccount(request);
     }
 }

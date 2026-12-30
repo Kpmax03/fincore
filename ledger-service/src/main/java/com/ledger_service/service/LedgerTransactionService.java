@@ -1,5 +1,6 @@
 package com.ledger_service.service;
 
+import com.ledger_service.dto.requestdto.FundLedgerAccountRequest;
 import com.ledger_service.dto.requestdto.PostLedgerTransactionRequest;
 import com.ledger_service.dto.requestdto.ReverseLedgerTransactionRequest;
 import com.ledger_service.dto.responsedto.LedgerTransactionResponse;
@@ -16,4 +17,7 @@ public interface LedgerTransactionService {
             UUID userId
     );
     LedgerTransactionResponse reverseTransaction(String originalReference, ReverseLedgerTransactionRequest request);
+    LedgerTransactionResponse fundAccount(
+            FundLedgerAccountRequest request
+    );
 }

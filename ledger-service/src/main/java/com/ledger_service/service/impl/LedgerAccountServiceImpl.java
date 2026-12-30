@@ -5,6 +5,7 @@ import com.ledger_service.dto.responsedto.LedgerAccountResponse;
 import com.ledger_service.dto.responsedto.LedgerEntryResponse;
 import com.ledger_service.entity.LedgerAccount;
 import com.ledger_service.enums.LedgerAccountStatus;
+import com.ledger_service.enums.LedgerAccountType;
 import com.ledger_service.exception.DuplicateLedgerAccountException;
 import com.ledger_service.exception.ResourceNotFoundException;
 import com.ledger_service.repository.LedgerAccountRepository;
@@ -59,6 +60,7 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
         account.setWalletId(walletId);
         account.setUserId(userId);
         account.setCurrency(normalizedCurrency);
+        account.setAccountType(LedgerAccountType.CUSTOMER);
 
         LedgerAccount savedAccount;
         try {
@@ -95,7 +97,11 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
     @Transactional(readOnly = true)
     public List<LedgerAccountResponse> getAccountsByUserId(UUID userId) {
 
-        return ledgerAccountRepository.findAllByUserId(userId)
+        return ledgerAccountRepository
+                .findAllByUserIdAndAccountType(
+                        userId,
+                        LedgerAccountType.CUSTOMER
+                )
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -127,18 +133,56 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
         account.setStatus(status);
         return toResponse(ledgerAccountRepository.save(account));
     }
+    @Override
+    @Transactional
+    public LedgerAccountResponse getOrCreateSystemClearingAccount(
+            String currency
+    ) {
 
-    private LedgerAccountResponse toResponse(LedgerAccount account) {
+        String normalizedCurrency = currency.toUpperCase();
 
-        return new LedgerAccountResponse(
-                account.getId(),
-                account.getWalletId(),
-                account.getUserId(),
-                account.getCurrency(),
-                account.getCreatedAt(),
-                account.getStatus()
-        );
+        try {
+            Currency.getInstance(normalizedCurrency);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException(
+                    "Unsupported currency: " + normalizedCurrency
+            );
+        }
+
+        String accountKey = "EXTERNAL_FUNDING:" + normalizedCurrency;
+
+        return ledgerAccountRepository
+                .findBySystemAccountKey(accountKey)
+                .map(this::toResponse)
+                .orElseGet(() -> {
+
+                    LedgerAccount account = new LedgerAccount();
+
+                    account.setCurrency(normalizedCurrency);
+                    account.setAccountType(
+                            LedgerAccountType.SYSTEM_CLEARING
+                    );
+                    account.setSystemAccountKey(accountKey);
+                    account.setStatus(LedgerAccountStatus.ACTIVE);
+
+                    try {
+                        LedgerAccount saved =
+                                ledgerAccountRepository.saveAndFlush(account);
+
+                        return toResponse(saved);
+
+                    } catch (DataIntegrityViolationException exception) {
+
+                        // Another concurrent request may have created it.
+                        return ledgerAccountRepository
+                                .findBySystemAccountKey(accountKey)
+                                .map(this::toResponse)
+                                .orElseThrow(() -> exception);
+                    }
+                });
     }
+
+
     @Override
     @Transactional(readOnly = true)
     public LedgerAccountBalanceResponse getAccountBalance(
@@ -185,5 +229,40 @@ public class LedgerAccountServiceImpl implements LedgerAccountService {
                         entry.getCurrency(),
                         entry.getCreatedAt()
                 ));
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public LedgerAccountResponse getCustomerAccountByWalletIdAndUserId(
+            UUID walletId,
+            UUID userId
+    ) {
+
+        LedgerAccount account = ledgerAccountRepository
+                .findByWalletIdAndUserId(walletId, userId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Customer ledger account not found"
+                        )
+                );
+
+        if (account.getAccountType() != LedgerAccountType.CUSTOMER) {
+            throw new IllegalStateException(
+                    "Funding is only supported for customer ledger accounts"
+            );
+        }
+
+        return toResponse(account);
+    }
+    private LedgerAccountResponse toResponse(LedgerAccount account) {
+
+        return new LedgerAccountResponse(
+                account.getId(),
+                account.getWalletId(),
+                account.getUserId(),
+                account.getCurrency(),
+                account.getCreatedAt(),
+                account.getStatus(),
+                account.getAccountType()
+        );
     }
 }

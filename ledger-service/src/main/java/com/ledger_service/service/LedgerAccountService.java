@@ -36,4 +36,10 @@ public interface LedgerAccountService {
             Pageable pageable
     );
 
+    LedgerAccountResponse getOrCreateSystemClearingAccount(String currency);
+
+    LedgerAccountResponse getCustomerAccountByWalletIdAndUserId(
+            UUID walletId,
+            UUID userId
+    );
 }

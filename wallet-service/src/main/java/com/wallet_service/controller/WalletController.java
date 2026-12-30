@@ -2,6 +2,8 @@
 package com.wallet_service.controller;
 
 import com.wallet_service.dto.requestdto.CreateWalletRequest;
+import com.wallet_service.dto.requestdto.FundWalletRequest;
+import com.wallet_service.dto.responsedto.WalletFundingResponse;
 import com.wallet_service.dto.responsedto.WalletResponse;
 import com.wallet_service.service.WalletService;
 
@@ -86,6 +88,28 @@ public class WalletController {
     ) {
         return ResponseEntity.ok(
                 walletService.closeWallet(userId, walletId, authorization)
+        );
+    }
+    @PostMapping("/{walletId}/fund")
+    @ResponseStatus(HttpStatus.CREATED)
+    public WalletFundingResponse fundWallet(
+            @AuthenticationPrincipal UUID userId,
+
+            @PathVariable UUID walletId,
+
+            @RequestHeader("Authorization") String authorization,
+
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+
+            @Valid @RequestBody FundWalletRequest request
+    ) {
+
+        return walletService.fundWallet(
+                userId,
+                walletId,
+                idempotencyKey,
+                request,
+                authorization
         );
     }
 }

@@ -2,6 +2,8 @@ package com.wallet_service.client;
 
 import com.wallet_service.config.FeignClientConfig;
 import com.wallet_service.dto.requestdto.CreateLedgerAccountRequest;
+import com.wallet_service.dto.requestdto.FundLedgerAccountRequest;
+import com.wallet_service.dto.responsedto.LedgerTransactionResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +27,12 @@ public interface LedgerServiceClient {
     void updateLedgerAccountStatus(
             @PathVariable("walletId") java.util.UUID walletId,
             @RequestBody String status,
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("X-Internal-Service-Key") String serviceKey
+    );
+    @PostMapping("/api/v1/ledger/transactions/internal/funding")
+    LedgerTransactionResponse fundLedgerAccount(
+            @RequestBody FundLedgerAccountRequest request,
             @RequestHeader("Authorization") String authorization,
             @RequestHeader("X-Internal-Service-Key") String serviceKey
     );
