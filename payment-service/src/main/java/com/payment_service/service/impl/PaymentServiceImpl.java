@@ -21,6 +21,7 @@ import com.payment_service.service.PaymentService;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -147,7 +148,18 @@ public class PaymentServiceImpl implements PaymentService {
                 .receiverUserId(receiverAccount.userId())
                 .build();
 
-        payment = paymentRepository.saveAndFlush(payment);
+        try {
+            payment = paymentRepository.saveAndFlush(payment);
+        } catch (DataIntegrityViolationException exception) {
+
+            Payment existing = paymentRepository
+                    .findByUserIdAndIdempotencyKey(userId, idempotencyKey)
+                    .orElseThrow(() -> exception);
+
+            validateSameRequest(existing, request);
+
+            return mapToResponse(existing);
+        }
 
         // 9. Construct a single double-entry transaction.
         PostLedgerTransactionRequest ledgerRequest =
