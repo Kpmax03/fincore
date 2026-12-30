@@ -31,4 +31,8 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
             UUID samePaymentId,
             UUID receiverUserId
     );
+    Optional<Payment> findByIdAndUserId(
+            UUID paymentId,
+            UUID userId
+    );
 }

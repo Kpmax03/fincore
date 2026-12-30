@@ -263,6 +263,17 @@ public class PaymentServiceImpl implements PaymentService {
         String serviceKey =
                 internalServiceConfig.getLedgerInternalServiceKey();
 
+        WalletResponse senderWallet = walletClient.getWallet(
+                payment.getSenderWalletId(),
+                authorization
+        );
+
+        if (!"ACTIVE".equalsIgnoreCase(senderWallet.status())) {
+            throw new WalletValidationException(
+                    "Sender wallet is not active"
+            );
+        }
+
         LedgerAccountResponse senderAccount =
                 ledgerClient.getAccountByWalletId(
                         payment.getSenderWalletId(),
