@@ -55,6 +55,11 @@ public class JwtValidator {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+        if (claims.getExpiration() == null) {
+            throw new IllegalArgumentException(
+                    "JWT expiration is missing"
+            );
+        }
 
         String subject = claims.getSubject();
 
