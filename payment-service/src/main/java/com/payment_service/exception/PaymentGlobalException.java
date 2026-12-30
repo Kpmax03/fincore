@@ -47,6 +47,29 @@ public class PaymentGlobalException {
     ) {
         return buildErrorResponse(exception, request, HttpStatus.CONFLICT);
     }
+    @ExceptionHandler(WalletValidationException.class)
+    public ResponseEntity<ErrorResponse> handleWalletValidation(
+            WalletValidationException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                exception,
+                request,
+                HttpStatus.BAD_REQUEST
+        );
+    }
+
+    @ExceptionHandler(PaymentProcessingException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentProcessing(
+            PaymentProcessingException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                exception,
+                request,
+                HttpStatus.SERVICE_UNAVAILABLE
+        );
+    }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationErrors(
             MethodArgumentNotValidException exception,

@@ -65,6 +65,9 @@ public class Payment {
     @Column(name = "idempotency_key", nullable = false, length = 100)
     private String idempotencyKey;
 
+    @Column(name = "receiver_user_id", nullable = false)
+    private UUID receiverUserId;
+
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();

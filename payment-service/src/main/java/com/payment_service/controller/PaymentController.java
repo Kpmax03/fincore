@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -75,5 +76,30 @@ public class PaymentController {
         }
 
         return UUID.fromString(authentication.getPrincipal().toString());
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<PaymentResponse>> getPaymentHistory(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page must be non-negative and size must be between 1 and 100"
+            );
+        }
+
+        UUID userId = getAuthenticatedUserId();
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
+        return ResponseEntity.ok(
+                paymentService.getPaymentHistory(userId, pageable)
+        );
     }
 }

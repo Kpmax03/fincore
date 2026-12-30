@@ -19,13 +19,16 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     boolean existsByReference(String reference);
 
-    Page<Payment> findAllByUserId(
+    Page<Payment> findAllByUserIdOrReceiverUserId(
             UUID userId,
+            UUID receiverUserId,
             Pageable pageable
     );
 
-    Optional<Payment> findByIdAndUserId(
+    Optional<Payment> findByIdAndUserIdOrIdAndReceiverUserId(
             UUID paymentId,
-            UUID userId
+            UUID userId,
+            UUID samePaymentId,
+            UUID receiverUserId
     );
 }

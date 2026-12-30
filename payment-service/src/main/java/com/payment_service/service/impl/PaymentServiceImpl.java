@@ -21,6 +21,8 @@ import com.payment_service.service.PaymentService;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -142,6 +144,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .currency(currency)
                 .reference(reference)
                 .status(PaymentStatus.PENDING)
+                .receiverUserId(receiverAccount.userId())
                 .build();
 
         payment = paymentRepository.saveAndFlush(payment);
@@ -207,12 +210,31 @@ public class PaymentServiceImpl implements PaymentService {
     public PaymentResponse getPayment(UUID userId, UUID paymentId) {
 
         Payment payment = paymentRepository
-                .findByIdAndUserId(paymentId, userId)
+                .findByIdAndUserIdOrIdAndReceiverUserId(
+                        paymentId,
+                        userId,
+                        paymentId,
+                        userId
+                )
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Payment not found"
                 ));
 
         return mapToResponse(payment);
+    }
+
+    @Override
+    public Page<PaymentResponse> getPaymentHistory(
+            UUID userId,
+            Pageable pageable
+    ) {
+        return paymentRepository
+                .findAllByUserIdOrReceiverUserId(
+                        userId,
+                        userId,
+                        pageable
+                )
+                .map(this::mapToResponse);
     }
 
     private void validateIdempotencyKey(String key) {
