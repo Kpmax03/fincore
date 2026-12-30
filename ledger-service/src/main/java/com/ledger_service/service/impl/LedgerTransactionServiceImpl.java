@@ -80,14 +80,6 @@ public class LedgerTransactionServiceImpl
                     "One or more ledger accounts do not exist"
             );
         }
-        List<LedgerAccount> accounts =
-                ledgerAccountRepository.findAllByIdForUpdate(accountIds);
-
-        if (accounts.size() != accountIds.size()) {
-            throw new ResourceNotFoundException(
-                    "One or more ledger accounts do not exist"
-            );
-        }
 
 // Recheck transaction reference after acquiring account locks.
         var existingAfterLock =
