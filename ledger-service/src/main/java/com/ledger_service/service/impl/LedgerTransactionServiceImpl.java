@@ -80,6 +80,33 @@ public class LedgerTransactionServiceImpl
                     "One or more ledger accounts do not exist"
             );
         }
+        List<LedgerAccount> accounts =
+                ledgerAccountRepository.findAllByIdForUpdate(accountIds);
+
+        if (accounts.size() != accountIds.size()) {
+            throw new ResourceNotFoundException(
+                    "One or more ledger accounts do not exist"
+            );
+        }
+
+// Recheck transaction reference after acquiring account locks.
+        var existingAfterLock =
+                ledgerTransactionRepository.findByReference(request.reference());
+
+        if (existingAfterLock.isPresent()) {
+            LedgerTransaction prior = existingAfterLock.get();
+
+            if (fingerprint.equals(prior.getRequestFingerprint())) {
+                return toResponse(
+                        prior,
+                        ledgerEntryRepository.findAllByTransactionId(prior.getId())
+                );
+            }
+
+            throw new IllegalStateException(
+                    "Transaction reference already exists with a different request"
+            );
+        }
 
         Map<UUID, LedgerAccount> accountMap = accounts.stream()
                 .collect(Collectors.toMap(
