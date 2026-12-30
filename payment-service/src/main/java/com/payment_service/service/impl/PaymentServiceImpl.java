@@ -237,6 +237,113 @@ public class PaymentServiceImpl implements PaymentService {
                 .map(this::mapToResponse);
     }
 
+    @Override
+    public PaymentResponse retryPendingPayment(
+            UUID userId,
+            UUID paymentId,
+            String authorization
+    ) {
+
+        Payment payment = paymentRepository
+                .findByIdAndUserId(paymentId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Payment not found"
+                ));
+
+        if (payment.getStatus() == PaymentStatus.COMPLETED) {
+            return mapToResponse(payment);
+        }
+
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Only pending payments can be retried"
+            );
+        }
+
+        String serviceKey =
+                internalServiceConfig.getLedgerInternalServiceKey();
+
+        LedgerAccountResponse senderAccount =
+                ledgerClient.getAccountByWalletId(
+                        payment.getSenderWalletId(),
+                        authorization,
+                        serviceKey
+                );
+
+        LedgerAccountResponse receiverAccount =
+                ledgerClient.getAccountByWalletId(
+                        payment.getReceiverWalletId(),
+                        authorization,
+                        serviceKey
+                );
+
+        if (!senderAccount.userId().equals(userId)) {
+            throw new WalletValidationException(
+                    "Sender account ownership validation failed"
+            );
+        }
+
+        if (!senderAccount.status().equalsIgnoreCase("ACTIVE")
+                || !receiverAccount.status().equalsIgnoreCase("ACTIVE")) {
+            throw new WalletValidationException(
+                    "Both ledger accounts must be active"
+            );
+        }
+
+        if (!senderAccount.currency().equalsIgnoreCase(payment.getCurrency())
+                || !receiverAccount.currency().equalsIgnoreCase(payment.getCurrency())) {
+            throw new WalletValidationException(
+                    "Ledger account currency does not match payment currency"
+            );
+        }
+
+        PostLedgerTransactionRequest ledgerRequest =
+                new PostLedgerTransactionRequest(
+                        payment.getReference(),
+                        "Payment between wallets",
+                        List.of(
+                                new LedgerEntryRequest(
+                                        senderAccount.id(),
+                                        EntryType.DEBIT,
+                                        payment.getAmount()
+                                ),
+                                new LedgerEntryRequest(
+                                        receiverAccount.id(),
+                                        EntryType.CREDIT,
+                                        payment.getAmount()
+                                )
+                        )
+                );
+
+        try {
+
+            ledgerClient.postTransaction(
+                    ledgerRequest,
+                    authorization,
+                    serviceKey
+            );
+
+            payment.setStatus(PaymentStatus.COMPLETED);
+            payment.setFailureReason(null);
+
+        } catch (FeignException ex) {
+
+            payment.setFailureReason(
+                    "Ledger processing outcome requires reconciliation"
+            );
+
+            paymentRepository.save(payment);
+
+            throw new PaymentProcessingException(
+                    "Payment is still pending. Retry or reconcile later."
+            );
+        }
+
+        payment = paymentRepository.save(payment);
+
+        return mapToResponse(payment);
+    }
+
     private void validateIdempotencyKey(String key) {
 
         if (key == null || key.isBlank() || key.length() > 100) {

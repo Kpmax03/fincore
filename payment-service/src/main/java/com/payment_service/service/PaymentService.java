@@ -23,4 +23,10 @@ public interface PaymentService {
             Pageable pageable
     );
 
+    PaymentResponse retryPendingPayment(
+            UUID userId,
+            UUID paymentId,
+            String authorization
+    );
+
 }

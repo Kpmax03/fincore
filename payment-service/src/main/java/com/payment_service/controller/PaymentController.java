@@ -102,4 +102,22 @@ public class PaymentController {
                 paymentService.getPaymentHistory(userId, pageable)
         );
     }
+
+    @PostMapping("/{paymentId}/retry")
+    public ResponseEntity<PaymentResponse> retryPayment(
+            @PathVariable UUID paymentId,
+            @RequestHeader("Authorization") String authorization
+    ) {
+
+        UUID userId = getAuthenticatedUserId();
+
+        PaymentResponse response =
+                paymentService.retryPendingPayment(
+                        userId,
+                        paymentId,
+                        authorization
+                );
+
+        return ResponseEntity.ok(response);
+    }
 }
