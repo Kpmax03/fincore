@@ -93,7 +93,33 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
-        // 4. Resolve both Ledger accounts.
+        // 4. Verify receiver wallet.
+        WalletResponse receiverWallet;
+
+        try {
+            receiverWallet = walletClient.getWallet(
+                    request.receiverWalletId(),
+                    authorization
+            );
+        } catch (FeignException.Forbidden | FeignException.NotFound ex) {
+            throw new WalletValidationException(
+                    "Receiver wallet does not exist"
+            );
+        }
+
+        if (!"ACTIVE".equalsIgnoreCase(receiverWallet.status())) {
+            throw new WalletValidationException(
+                    "Receiver wallet is not active"
+            );
+        }
+
+        if (!receiverWallet.currency().equalsIgnoreCase(currency)) {
+            throw new WalletValidationException(
+                    "Receiver wallet currency does not match payment currency"
+            );
+        }
+
+        // 5. Resolve both Ledger accounts.
         String serviceKey =
                 internalServiceConfig.getLedgerInternalServiceKey();
 
@@ -111,14 +137,14 @@ public class PaymentServiceImpl implements PaymentService {
                         serviceKey
                 );
 
-        // 5. Verify sender account ownership.
+        // 6. Verify sender account ownership.
         if (!senderAccount.userId().equals(userId)) {
             throw new WalletValidationException(
                     "Sender wallet ownership validation failed"
             );
         }
 
-        // 6. Validate account states.
+        // 7. Validate account states.
         if (!"ACTIVE".equalsIgnoreCase(senderAccount.status())
                 || !"ACTIVE".equalsIgnoreCase(receiverAccount.status())) {
 
@@ -127,7 +153,7 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
-        // 7. Validate currencies.
+        // 8. Validate currencies.
         if (!senderAccount.currency().equalsIgnoreCase(currency)
                 || !receiverAccount.currency().equalsIgnoreCase(currency)) {
 
@@ -136,7 +162,7 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
-        // 8. Generate unique payment reference.
+        // 9. Generate unique payment reference.
         String reference = "PAY-" + UUID.randomUUID();
 
         Payment payment = Payment.builder()
@@ -164,7 +190,7 @@ public class PaymentServiceImpl implements PaymentService {
             return mapToResponse(existing);
         }
 
-        // 9. Construct a single double-entry transaction.
+        // 10. Construct a single double-entry transaction.
         PostLedgerTransactionRequest ledgerRequest =
                 new PostLedgerTransactionRequest(
                         reference,
@@ -183,7 +209,7 @@ public class PaymentServiceImpl implements PaymentService {
                         )
                 );
 
-        // 10. Post to Ledger.
+        // 11. Post to Ledger.
         try {
 
             ledgerClient.postTransaction(
