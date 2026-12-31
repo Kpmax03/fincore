@@ -7,6 +7,7 @@ import com.payment_service.dto.ledger.EntryType;
 import com.payment_service.dto.ledger.requestdto.LedgerEntryRequest;
 import com.payment_service.dto.ledger.requestdto.PostLedgerTransactionRequest;
 import com.payment_service.dto.ledger.responsedto.LedgerAccountResponse;
+import com.payment_service.dto.ledger.responsedto.LedgerTransactionStatusResponse;
 import com.payment_service.dto.requestdto.CreatePaymentRequest;
 import com.payment_service.dto.responsedto.PaymentResponse;
 import com.payment_service.dto.responsedto.WalletResponse;
@@ -365,6 +366,66 @@ public class PaymentServiceImpl implements PaymentService {
         payment = paymentRepository.save(payment);
 
         return mapToResponse(payment);
+    }
+
+    @Override
+    public PaymentResponse reconcilePendingPayment(
+            UUID userId,
+            UUID paymentId,
+            String authorization
+    ) {
+
+        Payment payment = paymentRepository
+                .findByIdAndUserId(paymentId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Payment not found"
+                ));
+
+        if (payment.getStatus() == PaymentStatus.COMPLETED) {
+            return mapToResponse(payment);
+        }
+
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Only pending payments can be reconciled"
+            );
+        }
+
+        try {
+            LedgerTransactionStatusResponse transaction =
+                    ledgerClient.getTransactionByReference(
+                            payment.getReference(),
+                            authorization
+                    );
+
+            if ("POSTED".equalsIgnoreCase(transaction.status())) {
+                payment.setStatus(PaymentStatus.COMPLETED);
+                payment.setFailureReason(null);
+
+                return mapToResponse(paymentRepository.save(payment));
+            }
+
+            throw new PaymentProcessingException(
+                    "Ledger transaction has not reached a completed state"
+            );
+
+        } catch (FeignException.NotFound exception) {
+
+            // Ledger has no visible transaction for this reference.
+            // Retry using the original reference and same request payload.
+            return retryPendingPayment(
+                    userId,
+                    paymentId,
+                    authorization
+            );
+
+        } catch (FeignException exception) {
+
+            throw new PaymentProcessingException(
+                    "Unable to verify the Ledger transaction. "
+                            + "Payment remains pending."
+            );
+        }
     }
 
     private void validateIdempotencyKey(String key) {

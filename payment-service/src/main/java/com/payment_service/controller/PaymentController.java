@@ -120,4 +120,21 @@ public class PaymentController {
 
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/{paymentId}/reconcile")
+    public ResponseEntity<PaymentResponse> reconcilePayment(
+            @PathVariable UUID paymentId,
+            @RequestHeader("Authorization") String authorization
+    ) {
+
+        UUID userId = getAuthenticatedUserId();
+
+        return ResponseEntity.ok(
+                paymentService.reconcilePendingPayment(
+                        userId,
+                        paymentId,
+                        authorization
+                )
+        );
+    }
 }

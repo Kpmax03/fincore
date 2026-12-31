@@ -29,4 +29,9 @@ public interface PaymentService {
             String authorization
     );
 
+    PaymentResponse reconcilePendingPayment(
+            UUID userId,
+            UUID paymentId,
+            String authorization
+    );
 }
