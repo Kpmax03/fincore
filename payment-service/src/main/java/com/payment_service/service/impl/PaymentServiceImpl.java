@@ -20,9 +20,11 @@ import com.payment_service.repository.PaymentRepository;
 import com.payment_service.service.PaymentService;
 
 import feign.FeignException;
+import jakarta.persistence.OptimisticLockException;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -214,8 +216,7 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
-        payment = paymentRepository.save(payment);
-
+        payment = savePaymentSafely(payment);
         return mapToResponse(payment);
     }
 
@@ -363,8 +364,7 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
-        payment = paymentRepository.save(payment);
-
+        payment = savePaymentSafely(payment);
         return mapToResponse(payment);
     }
 
@@ -402,7 +402,8 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.setStatus(PaymentStatus.COMPLETED);
                 payment.setFailureReason(null);
 
-                return mapToResponse(paymentRepository.save(payment));
+                payment = savePaymentSafely(payment);
+                return mapToResponse(payment);
             }
 
             throw new PaymentProcessingException(
@@ -469,5 +470,15 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.getCreatedAt(),
                 payment.getUpdatedAt()
         );
+    }
+    private Payment savePaymentSafely(Payment payment) {
+        try {
+            return paymentRepository.saveAndFlush(payment);
+        } catch (OptimisticLockingFailureException | OptimisticLockException exception) {
+            throw new PaymentProcessingException(
+                    "Payment was modified by another request. "
+                            + "Fetch the latest payment status before retrying."
+            );
+        }
     }
 }

@@ -33,6 +33,10 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     @Column(nullable = false)
     private UUID senderWalletId;
 
@@ -68,6 +72,7 @@ public class Payment {
 
     @Column(name = "receiver_user_id", nullable = false)
     private UUID receiverUserId;
+
 
     @PrePersist
     protected void onCreate() {
