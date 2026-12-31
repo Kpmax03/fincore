@@ -507,7 +507,6 @@ public class PaymentServiceImpl implements PaymentService {
         int status = exception.status();
 
         return status == 400
-                || status == 403
                 || status == 404
                 || status == 409;
     }
