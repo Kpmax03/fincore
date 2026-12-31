@@ -197,13 +197,16 @@ public class PaymentServiceImpl implements PaymentService {
 
         } catch (FeignException ex) {
 
-            /*
-             * A timeout or network error does not prove that
-             * the Ledger transaction failed.
-             *
-             * Keep PENDING so that reconciliation can safely
-             * retry using the same reference.
-             */
+            if (isDefinitiveLedgerRejection(ex)) {
+                payment.setStatus(PaymentStatus.FAILED);
+                payment.setFailureReason(getLedgerFailureReason(ex));
+
+                payment = savePaymentSafely(payment);
+                return mapToResponse(payment);
+            }
+
+            // The Ledger outcome is uncertain.
+            // Do not mark the payment FAILED because Ledger may have committed it.
             payment.setFailureReason(
                     "Ledger processing outcome requires reconciliation"
             );
@@ -353,6 +356,14 @@ public class PaymentServiceImpl implements PaymentService {
 
         } catch (FeignException ex) {
 
+            if (isDefinitiveLedgerRejection(ex)) {
+                payment.setStatus(PaymentStatus.FAILED);
+                payment.setFailureReason(getLedgerFailureReason(ex));
+
+                payment = savePaymentSafely(payment);
+                return mapToResponse(payment);
+            }
+
             payment.setFailureReason(
                     "Ledger processing outcome requires reconciliation"
             );
@@ -480,5 +491,26 @@ public class PaymentServiceImpl implements PaymentService {
                             + "Fetch the latest payment status before retrying."
             );
         }
+    }
+    private boolean isDefinitiveLedgerRejection(FeignException exception) {
+
+        int status = exception.status();
+
+        return status == 400
+                || status == 403
+                || status == 404
+                || status == 409;
+    }
+
+    private String getLedgerFailureReason(FeignException exception) {
+
+        String responseBody = exception.contentUTF8();
+
+        if (responseBody != null && !responseBody.isBlank()) {
+            return responseBody;
+        }
+
+        return "Ledger rejected the payment with HTTP status "
+                + exception.status();
     }
 }
