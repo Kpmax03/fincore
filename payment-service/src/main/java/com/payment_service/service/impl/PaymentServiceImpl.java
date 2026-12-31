@@ -417,8 +417,18 @@ public class PaymentServiceImpl implements PaymentService {
                 return mapToResponse(payment);
             }
 
+            if ("REVERSED".equalsIgnoreCase(transaction.status())) {
+                payment.setStatus(PaymentStatus.FAILED);
+                payment.setFailureReason(
+                        "Ledger transaction was reversed"
+                );
+
+                payment = savePaymentSafely(payment);
+                return mapToResponse(payment);
+            }
+
             throw new PaymentProcessingException(
-                    "Ledger transaction has not reached a completed state"
+                    "Ledger transaction is still pending. Reconciliation is required."
             );
 
         } catch (FeignException.NotFound exception) {
