@@ -1,6 +1,10 @@
 
 package com.notification_service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.notification_service.controller.NotificationController;
+import com.notification_service.service.NotificationService;
+
 import spark.Spark;
 
 public class NotificationServiceApplication {
@@ -20,9 +24,31 @@ public class NotificationServiceApplication {
 
         Spark.get("/health", (request, response) -> {
             response.type("application/json");
-            return "{\"status\":\"UP\",\"service\":\"notification-service\"}";
+
+            return """
+                    {
+                        "status": "UP",
+                        "service": "notification-service"
+                    }
+                    """;
         });
 
-        System.out.println("Notification Service running on port 8086");
+        NotificationService notificationService =
+                new NotificationService();
+
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        NotificationController notificationController =
+                new NotificationController(
+                        notificationService,
+                        objectMapper,
+                        serviceKey
+                );
+
+        notificationController.registerRoutes();
+
+        System.out.println(
+                "Notification Service running on port 8086"
+        );
     }
 }
