@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/fincore.iml" filepath="$PROJECT_DIR$/.idea/fincore.iml" />
+      <module fileurl="file://$PROJECT_DIR$/risk-engine/risk-engine.iml" filepath="$PROJECT_DIR$/risk-engine/risk-engine.iml" />
     </modules>
   </component>
 </project>
