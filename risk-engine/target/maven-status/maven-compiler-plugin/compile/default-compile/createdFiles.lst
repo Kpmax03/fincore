@@ -1,0 +1,13 @@
+com\risk_engine\model\RiskRuleResult.class
+com\risk_engine\rules\NewRecipientRule.class
+com\risk_engine\controller\RiskController.class
+com\risk_engine\RiskEngineApplication.class
+com\risk_engine\rules\FailedAttemptsRule.class
+com\risk_engine\dto\requestdto\RiskAssessmentRequest.class
+com\risk_engine\model\RiskDecision.class
+com\risk_engine\rules\LargePaymentRule.class
+com\risk_engine\rules\HighTransactionVelocityRule.class
+com\risk_engine\rules\RiskRule.class
+com\risk_engine\service\RiskEvaluationService.class
+com\risk_engine\dto\responsedto\RiskAssessmentResponse.class
+com\risk_engine\rules\FlaggedSenderRule.class

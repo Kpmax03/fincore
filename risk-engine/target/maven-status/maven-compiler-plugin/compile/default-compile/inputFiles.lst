@@ -1,0 +1,13 @@
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\controller\RiskController.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\dto\requestdto\RiskAssessmentRequest.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\dto\responsedto\RiskAssessmentResponse.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\model\RiskDecision.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\model\RiskRuleResult.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\RiskEngineApplication.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\rules\FailedAttemptsRule.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\rules\FlaggedSenderRule.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\rules\HighTransactionVelocityRule.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\rules\LargePaymentRule.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\rules\NewRecipientRule.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\rules\RiskRule.java
+C:\Users\kp591\OneDrive\Desktop\project\fincore\risk-engine\src\main\java\com\risk_engine\service\RiskEvaluationService.java
