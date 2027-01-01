@@ -9,5 +9,4 @@ public record RiskAssessmentResponse(
         int riskScore,
         String decision,
         List<String> reasons
-) {
-}
+) {}

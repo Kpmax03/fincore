@@ -13,5 +13,4 @@ public record RiskAssessmentRequest(
         boolean newRecipient,
         int failedAttempts,
         boolean senderFlagged
-) {
-}
+) {}

@@ -252,7 +252,24 @@ public class PaymentServiceImpl implements PaymentService {
                     "Risk Engine returned an invalid decision"
             );
         }
-
+        // Construct the double-entry Ledger transaction.
+        PostLedgerTransactionRequest ledgerRequest =
+                new PostLedgerTransactionRequest(
+                        reference,
+                        "Payment between wallets",
+                        List.of(
+                                new LedgerEntryRequest(
+                                        senderAccount.id(),
+                                        EntryType.DEBIT,
+                                        request.amount()
+                                ),
+                                new LedgerEntryRequest(
+                                        receiverAccount.id(),
+                                        EntryType.CREDIT,
+                                        request.amount()
+                                )
+                        )
+                );
         // 10. Post to Ledger.
         try {
 
