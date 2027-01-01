@@ -13,4 +13,10 @@ public class InternalServiceConfig {
     public String getLedgerInternalServiceKey() {
         return ledgerInternalServiceKey;
     }
+    @Value("${notification.internal-service-key}")
+    private String notificationInternalServiceKey;
+
+    public String getNotificationInternalServiceKey() {
+        return notificationInternalServiceKey;
+    }
 }

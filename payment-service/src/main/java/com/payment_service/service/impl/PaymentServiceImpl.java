@@ -1,9 +1,11 @@
 package com.payment_service.service.impl;
 
 import com.payment_service.client.LedgerClient;
+import com.payment_service.client.NotificationClient;
 import com.payment_service.client.RiskEngineClient;
 import com.payment_service.client.WalletClient;
 import com.payment_service.config.InternalServiceConfig;
+import com.payment_service.dto.notification.requestdto.NotificationRequest;
 import com.payment_service.dto.risk.requestdto.RiskAssessmentRequest;
 import com.payment_service.dto.risk.responsedto.RiskAssessmentResponse;
 import com.payment_service.enums.EntryType;
@@ -44,6 +46,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final WalletClient walletClient;
     private final LedgerClient ledgerClient;
     private final RiskEngineClient riskEngineClient;
+    private final NotificationClient notificationClient;
     private final InternalServiceConfig internalServiceConfig;
 
     @Override
@@ -608,5 +611,27 @@ public class PaymentServiceImpl implements PaymentService {
 
         return "Ledger rejected the payment with HTTP status "
                 + exception.status();
+    }
+    private void notifyPaymentStatus(Payment payment) {
+
+        try {
+            NotificationRequest request = new NotificationRequest(
+                    payment.getId(),
+                    payment.getUserId(),
+                    payment.getUserId().toString(),
+                    payment.getAmount(),
+                    payment.getCurrency(),
+                    payment.getStatus().name(),
+                    null
+            );
+
+            notificationClient.sendNotification(request);
+
+        } catch (Exception exception) {
+            // Notification failure must not affect payment processing.
+            System.err.println(
+                    "Notification failed for payment: " + payment.getId()
+            );
+        }
     }
 }
