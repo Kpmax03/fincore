@@ -198,7 +198,8 @@ public class PaymentServiceImpl implements PaymentService {
                     "Risk assessment service unavailable"
             );
 
-            savePaymentSafely(payment);
+            payment = savePaymentSafely(payment);
+            notifyPaymentStatus(payment);
 
             throw new PaymentProcessingException(
                     "Payment could not be processed because risk assessment failed."
@@ -228,6 +229,7 @@ public class PaymentServiceImpl implements PaymentService {
             );
 
             payment = savePaymentSafely(payment);
+            notifyPaymentStatus(payment);
             return mapToResponse(payment);
         }
 
@@ -310,6 +312,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         payment = savePaymentSafely(payment);
+        notifyPaymentStatus(payment);
         return mapToResponse(payment);
     }
 
