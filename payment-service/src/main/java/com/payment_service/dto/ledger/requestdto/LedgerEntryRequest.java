@@ -1,6 +1,6 @@
 package com.payment_service.dto.ledger.requestdto;
 
-import com.payment_service.dto.ledger.EntryType;
+import com.payment_service.enums.EntryType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;

@@ -74,6 +74,15 @@ public class Payment {
     private UUID receiverUserId;
 
 
+    @Column
+    private Integer riskScore;
+
+    @Column(length = 20)
+    private String riskDecision;
+
+    @Column(columnDefinition = "TEXT")
+    private String riskReasons;
+
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();

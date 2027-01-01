@@ -1,3 +1,4 @@
+
 package com.risk_engine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,6 +12,14 @@ public class RiskEngineApplication {
 
     public static void main(String[] args) {
 
+        String serviceKey = System.getenv("RISK_INTERNAL_SERVICE_KEY");
+
+        if (serviceKey == null || serviceKey.isBlank()) {
+            throw new IllegalStateException(
+                    "RISK_INTERNAL_SERVICE_KEY is not configured"
+            );
+        }
+
         Spark.port(8085);
 
         ObjectMapper objectMapper = new ObjectMapper();
@@ -21,11 +30,11 @@ public class RiskEngineApplication {
         RiskController riskController =
                 new RiskController(
                         riskEvaluationService,
-                        objectMapper
+                        objectMapper,
+                        serviceKey
                 );
 
         Spark.get("/health", (request, response) -> {
-
             response.type("application/json");
 
             return objectMapper.writeValueAsString(

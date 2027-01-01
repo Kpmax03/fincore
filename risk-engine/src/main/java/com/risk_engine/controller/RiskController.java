@@ -1,3 +1,4 @@
+
 package com.risk_engine.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,13 +13,16 @@ public class RiskController {
 
     private final RiskEvaluationService riskEvaluationService;
     private final ObjectMapper objectMapper;
+    private final String internalServiceKey;
 
     public RiskController(
             RiskEvaluationService riskEvaluationService,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            String internalServiceKey
     ) {
         this.riskEvaluationService = riskEvaluationService;
         this.objectMapper = objectMapper;
+        this.internalServiceKey = internalServiceKey;
     }
 
     public void registerRoutes() {
@@ -28,6 +32,17 @@ public class RiskController {
             response.type("application/json");
 
             try {
+                String providedKey =
+                        request.headers("X-Internal-Service-Key");
+
+                if (providedKey == null
+                        || !providedKey.equals(internalServiceKey)) {
+                    response.status(403);
+                    return objectMapper.writeValueAsString(
+                            Map.of("message", "Forbidden")
+                    );
+                }
+
                 RiskAssessmentRequest riskRequest =
                         objectMapper.readValue(
                                 request.body(),
@@ -35,16 +50,14 @@ public class RiskController {
                         );
 
                 RiskAssessmentResponse result =
-                        riskEvaluationService.evaluate(riskRequest);
+                        riskEvaluationService.assessRisk(riskRequest);
 
                 response.status(200);
-
                 return objectMapper.writeValueAsString(result);
 
             } catch (IllegalArgumentException exception) {
 
                 response.status(400);
-
                 return objectMapper.writeValueAsString(
                         Map.of(
                                 "status", 400,

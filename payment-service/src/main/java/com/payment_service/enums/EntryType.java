@@ -1,4 +1,4 @@
-package com.payment_service.dto.ledger;
+package com.payment_service.enums;
 
 public enum EntryType {
     DEBIT,

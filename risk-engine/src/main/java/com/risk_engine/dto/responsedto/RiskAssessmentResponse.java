@@ -9,7 +9,7 @@ import java.util.UUID;
 public record RiskAssessmentResponse(
         UUID paymentId,
         int riskScore,
-        RiskDecision decision,
+        String decision,
         List<String> reasons
 ) {
 }

@@ -1,9 +1,12 @@
 package com.payment_service.service.impl;
 
 import com.payment_service.client.LedgerClient;
+import com.payment_service.client.RiskEngineClient;
 import com.payment_service.client.WalletClient;
 import com.payment_service.config.InternalServiceConfig;
-import com.payment_service.dto.ledger.EntryType;
+import com.payment_service.dto.risk.requestdto.RiskAssessmentRequest;
+import com.payment_service.dto.risk.responsedto.RiskAssessmentResponse;
+import com.payment_service.enums.EntryType;
 import com.payment_service.dto.ledger.requestdto.LedgerEntryRequest;
 import com.payment_service.dto.ledger.requestdto.PostLedgerTransactionRequest;
 import com.payment_service.dto.ledger.responsedto.LedgerAccountResponse;
@@ -40,6 +43,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final WalletClient walletClient;
     private final LedgerClient ledgerClient;
+    private final RiskEngineClient riskEngineClient;
     private final InternalServiceConfig internalServiceConfig;
 
     @Override
@@ -164,24 +168,90 @@ public class PaymentServiceImpl implements PaymentService {
             return mapToResponse(existing);
         }
 
-        // 9. Construct a single double-entry transaction.
-        PostLedgerTransactionRequest ledgerRequest =
-                new PostLedgerTransactionRequest(
-                        reference,
-                        "Payment between wallets",
-                        List.of(
-                                new LedgerEntryRequest(
-                                        senderAccount.id(),
-                                        EntryType.DEBIT,
-                                        request.amount()
-                                ),
-                                new LedgerEntryRequest(
-                                        receiverAccount.id(),
-                                        EntryType.CREDIT,
-                                        request.amount()
-                                )
-                        )
+        // 9. Assess payment risk before Ledger processing.
+        RiskAssessmentRequest riskRequest =
+                new RiskAssessmentRequest(
+                        payment.getId(),
+                        payment.getSenderWalletId(),
+                        payment.getReceiverWalletId(),
+                        payment.getAmount(),
+                        payment.getCurrency(),
+
+                        // Historical signals are not implemented yet.
+                        0,
+                        false,
+                        0,
+                        false
                 );
+
+        RiskAssessmentResponse riskResult;
+
+        try {
+            riskResult = riskEngineClient.assessRisk(riskRequest);
+        } catch (Exception exception) {
+
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setFailureReason(
+                    "Risk assessment service unavailable"
+            );
+
+            savePaymentSafely(payment);
+
+            throw new PaymentProcessingException(
+                    "Payment could not be processed because risk assessment failed."
+            );
+        }
+
+        payment.setRiskScore(riskResult.riskScore());
+        payment.setRiskDecision(riskResult.decision());
+        payment.setRiskReasons(
+                riskResult.reasons() == null
+                        ? null
+                        : String.join("; ", riskResult.reasons())
+        );
+
+// Handle REJECT.
+        if ("REJECT".equalsIgnoreCase(riskResult.decision())) {
+
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setFailureReason(
+                    "Payment rejected by Risk Engine: "
+                            + String.join(
+                            "; ",
+                            riskResult.reasons() == null
+                                    ? List.of()
+                                    : riskResult.reasons()
+                    )
+            );
+
+            payment = savePaymentSafely(payment);
+            return mapToResponse(payment);
+        }
+
+// Handle REVIEW.
+        if ("REVIEW".equalsIgnoreCase(riskResult.decision())) {
+
+            payment.setStatus(PaymentStatus.UNDER_REVIEW);
+            payment.setFailureReason(
+                    "Payment requires manual risk review"
+            );
+
+            payment = savePaymentSafely(payment);
+            return mapToResponse(payment);
+        }
+
+// Reject unknown decisions.
+        if (!"APPROVE".equalsIgnoreCase(riskResult.decision())) {
+
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setFailureReason("Invalid risk decision");
+
+            savePaymentSafely(payment);
+
+            throw new PaymentProcessingException(
+                    "Risk Engine returned an invalid decision"
+            );
+        }
 
         // 10. Post to Ledger.
         try {
