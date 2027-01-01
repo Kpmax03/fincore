@@ -1,4 +1,4 @@
-package com.risk_engine.requestdto;
+package com.risk_engine.dto.requestdto;
 
 import java.math.BigDecimal;
 import java.util.UUID;

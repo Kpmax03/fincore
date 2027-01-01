@@ -1,4 +1,4 @@
-package com.risk_engine.responsedto;
+package com.risk_engine.dto.responsedto;
 
 
 import com.risk_engine.model.RiskDecision;

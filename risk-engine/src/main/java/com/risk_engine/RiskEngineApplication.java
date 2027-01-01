@@ -1,17 +1,28 @@
 package com.risk_engine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.risk_engine.controller.RiskController;
+import com.risk_engine.service.RiskEvaluationService;
 import spark.Spark;
 
 import java.util.Map;
 
 public class RiskEngineApplication {
 
-    private static final ObjectMapper objectMapper = new ObjectMapper();
-
     public static void main(String[] args) {
 
         Spark.port(8085);
+
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        RiskEvaluationService riskEvaluationService =
+                new RiskEvaluationService();
+
+        RiskController riskController =
+                new RiskController(
+                        riskEvaluationService,
+                        objectMapper
+                );
 
         Spark.get("/health", (request, response) -> {
 
@@ -25,6 +36,12 @@ public class RiskEngineApplication {
             );
         });
 
-        System.out.println("Risk Engine started on port 8085");
+        riskController.registerRoutes();
+
+        Spark.awaitInitialization();
+
+        System.out.println(
+                "FinCore Risk Engine started on port 8085"
+        );
     }
 }
