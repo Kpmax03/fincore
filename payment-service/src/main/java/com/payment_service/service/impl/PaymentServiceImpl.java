@@ -253,6 +253,7 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setFailureReason("Invalid risk decision");
 
             savePaymentSafely(payment);
+            notifyPaymentStatus(payment);
 
             throw new PaymentProcessingException(
                     "Risk Engine returned an invalid decision"
@@ -456,6 +457,7 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.setFailureReason(getLedgerFailureReason(ex));
 
                 payment = savePaymentSafely(payment);
+                notifyPaymentStatus(payment);
                 return mapToResponse(payment);
             }
 
@@ -471,6 +473,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         payment = savePaymentSafely(payment);
+        notifyPaymentStatus(payment);
         return mapToResponse(payment);
     }
 
@@ -509,6 +512,7 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.setFailureReason(null);
 
                 payment = savePaymentSafely(payment);
+                notifyPaymentStatus(payment);
                 return mapToResponse(payment);
             }
 
@@ -519,6 +523,7 @@ public class PaymentServiceImpl implements PaymentService {
                 );
 
                 payment = savePaymentSafely(payment);
+                notifyPaymentStatus(payment);
                 return mapToResponse(payment);
             }
 
