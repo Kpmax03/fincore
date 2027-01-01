@@ -12,7 +12,6 @@ import com.payment_service.enums.EntryType;
 import com.payment_service.dto.ledger.requestdto.LedgerEntryRequest;
 import com.payment_service.dto.ledger.requestdto.PostLedgerTransactionRequest;
 import com.payment_service.dto.ledger.responsedto.LedgerAccountResponse;
-import com.payment_service.dto.ledger.responsedto.LedgerTransactionStatusResponse;
 import com.payment_service.dto.requestdto.CreatePaymentRequest;
 import com.payment_service.dto.responsedto.PaymentResponse;
 import com.payment_service.dto.responsedto.WalletResponse;
@@ -242,6 +241,8 @@ public class PaymentServiceImpl implements PaymentService {
             );
 
             payment = savePaymentSafely(payment);
+            notifyPaymentStatus(payment);
+
             return mapToResponse(payment);
         }
 
@@ -294,6 +295,7 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.setFailureReason(getLedgerFailureReason(ex));
 
                 payment = savePaymentSafely(payment);
+                notifyPaymentStatus(payment);
                 return mapToResponse(payment);
             }
 
