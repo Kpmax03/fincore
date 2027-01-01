@@ -3,71 +3,49 @@ package com.risk_engine.service;
 import com.risk_engine.model.RiskDecision;
 import com.risk_engine.dto.requestdto.RiskAssessmentRequest;
 import com.risk_engine.dto.responsedto.RiskAssessmentResponse;
+import com.risk_engine.model.RiskRuleResult;
+import com.risk_engine.rules.*;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class RiskEvaluationService {
 
-    private static final BigDecimal LARGE_PAYMENT_THRESHOLD =
-            new BigDecimal("10000");
+    private final List<RiskRule> rules = List.of(
+            new LargePaymentRule(),
+            new HighTransactionVelocityRule(),
+            new NewRecipientRule(),
+            new FailedAttemptsRule(),
+            new FlaggedSenderRule()
+    );
 
-    public RiskAssessmentResponse evaluate(
-            RiskAssessmentRequest request
-    ) {
+    public RiskAssessmentResponse assessRisk(RiskAssessmentRequest request) {
 
         validateRequest(request);
 
-        int score = 0;
+        int totalScore = 0;
         List<String> reasons = new ArrayList<>();
 
-        // Rule 1: Large payment
-        if (request.amount().compareTo(
-                LARGE_PAYMENT_THRESHOLD
-        ) > 0) {
+        for (RiskRule rule : rules) {
 
-            score += 25;
-            reasons.add("Large payment amount");
+            RiskRuleResult result = rule.evaluate(request);
+
+            totalScore += result.score();
+
+            if (result.reason() != null) {
+                reasons.add(result.reason());
+            }
         }
 
-        // Rule 2: High transaction velocity
-        if (request.recentTransactionCount() > 10) {
-
-            score += 30;
-            reasons.add("High transaction velocity");
-        }
-
-        // Rule 3: New recipient
-        if (request.newRecipient()) {
-
-            score += 15;
-            reasons.add("First payment to this recipient");
-        }
-
-        // Rule 4: Multiple failed attempts
-        if (request.failedAttempts() >= 3) {
-
-            score += 20;
-            reasons.add("Multiple recent failed attempts");
-        }
-
-        // Rule 5: Flagged sender
-        if (request.senderFlagged()) {
-
-            score += 30;
-            reasons.add("Sender account is flagged");
-        }
-
-        RiskDecision decision = determineDecision(score);
-
-        if (reasons.isEmpty()) {
-            reasons.add("No risk indicators detected");
-        }
+        RiskDecision decision = determineDecision(totalScore);
 
         return new RiskAssessmentResponse(
                 request.paymentId(),
-                score,
+                totalScore,
                 decision,
                 reasons
         );
@@ -86,55 +64,33 @@ public class RiskEvaluationService {
         return RiskDecision.APPROVE;
     }
 
-    private void validateRequest(
-            RiskAssessmentRequest request
-    ) {
+    private void validateRequest(RiskAssessmentRequest request) {
 
         if (request == null) {
-            throw new IllegalArgumentException(
-                    "Risk assessment request is required"
-            );
+            throw new IllegalArgumentException("Request cannot be null");
         }
 
         if (request.paymentId() == null
                 || request.senderWalletId() == null
                 || request.receiverWalletId() == null) {
-
-            throw new IllegalArgumentException(
-                    "Payment and wallet IDs are required"
-            );
+            throw new IllegalArgumentException("Payment and wallet IDs are required");
         }
 
-        if (request.senderWalletId().equals(
-                request.receiverWalletId()
-        )) {
-            throw new IllegalArgumentException(
-                    "Sender and receiver wallets cannot be the same"
-            );
+        if (request.senderWalletId().equals(request.receiverWalletId())) {
+            throw new IllegalArgumentException("Sender and receiver cannot be the same");
         }
 
-        if (request.amount() == null
-                || request.amount().compareTo(BigDecimal.ZERO) <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Payment amount must be greater than zero"
-            );
+        if (request.amount() == null || request.amount().signum() <= 0) {
+            throw new IllegalArgumentException("Amount must be positive");
         }
 
         if (request.currency() == null
                 || !request.currency().matches("[A-Za-z]{3}")) {
-
-            throw new IllegalArgumentException(
-                    "A valid three-letter currency is required"
-            );
+            throw new IllegalArgumentException("Currency must be a valid 3-letter code");
         }
 
-        if (request.recentTransactionCount() < 0
-                || request.failedAttempts() < 0) {
-
-            throw new IllegalArgumentException(
-                    "Transaction counts cannot be negative"
-            );
+        if (request.recentTransactionCount() < 0 || request.failedAttempts() < 0) {
+            throw new IllegalArgumentException("Transaction counts cannot be negative");
         }
     }
 }

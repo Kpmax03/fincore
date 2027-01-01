@@ -3,8 +3,9 @@ package com.risk_engine.rules;
 import com.risk_engine.dto.requestdto.RiskAssessmentRequest;
 import com.risk_engine.model.RiskRuleResult;
 
-public class NewRecipientRule {
+public class NewRecipientRule implements RiskRule{
 
+    @Override
     public RiskRuleResult evaluate(RiskAssessmentRequest request) {
 
         if (request.newRecipient()) {

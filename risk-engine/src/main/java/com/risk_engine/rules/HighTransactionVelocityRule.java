@@ -3,8 +3,9 @@ package com.risk_engine.rules;
 import com.risk_engine.dto.requestdto.RiskAssessmentRequest;
 import com.risk_engine.model.RiskRuleResult;
 
-public class HighTransactionVelocityRule {
+public class HighTransactionVelocityRule implements RiskRule{
 
+    @Override
     public RiskRuleResult evaluate(RiskAssessmentRequest request) {
 
         if (request.recentTransactionCount() > 10) {

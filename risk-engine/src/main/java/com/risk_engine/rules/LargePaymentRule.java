@@ -5,11 +5,12 @@ import com.risk_engine.model.RiskRuleResult;
 
 import java.math.BigDecimal;
 
-public class LargePaymentRule {
+public class LargePaymentRule implements RiskRule{
 
     private static final BigDecimal THRESHOLD =
             new BigDecimal("10000");
 
+    @Override
     public RiskRuleResult evaluate(RiskAssessmentRequest request) {
 
         if (request.amount().compareTo(THRESHOLD) > 0) {
