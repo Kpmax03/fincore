@@ -253,11 +253,11 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setStatus(PaymentStatus.FAILED);
             payment.setFailureReason("Invalid risk decision");
 
-            savePaymentSafely(payment);
+            payment = savePaymentSafely(payment);
             notifyPaymentStatus(payment);
 
             throw new PaymentProcessingException(
-                    "Risk Engine returned an invalid decision"
+                                        "Risk Engine returned an invalid decision"
             );
         }
         // Construct the double-entry Ledger transaction.
